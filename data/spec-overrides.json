@@ -1,0 +1,5 @@
+{
+  "_comment": "按设备 URN 或 did 覆写/补充 MIoT Spec 属性、量程与枚举。示例：byUrn['urn:miot-spec-v2:device:light:...'] = { properties: [{ siid: 2, piid: 2, desc: '亮度', dtype: 'uint8', access: ['read','write','notify'], range: { min: 1, max: 100, step: 1 } }] }",
+  "byUrn": {},
+  "byDid": {}
+}

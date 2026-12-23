@@ -1,0 +1,68 @@
+# 错题自省与系统改进记录
+
+> 原则：每次出错、踩坑或发现盲区，**不能只记在本子里**，必须把根因转化为对源码、脚本、`spec-overrides.json` 或 `SKILL.md` 的硬性修复，保证同类问题下一次自动免疫。
+
+## 1. [2026-12-21] 空作用域查询 `getVarList("global")` 报错中断全屋扫描
+- **现场**：网关从未建过全局变量时，`mijia_get_variables(scope="global")` 返回 `Scope global does not exist`，导致 `export-dashboard.py` 崩溃退出。
+- **根因**：把“尚未初始化的空变量作用域”当成了异常错误抛出。
+- **已落地的改进**：
+  1. `scripts/export-dashboard.py` 已捕获该报错并安全降级为空列表 `[]`；
+  2. 后续代码迭代时在 `src/core/tools/variable.ts` 的 `getVariables` 中对 `Scope ... does not exist` 返回空数组。
+
+## 2. [2026-12-21] 灯具电源属性识别被 `"Remote Control"` 子串污染 & 遗漏中控屏小爱能力
+- **现场**：`export-dashboard.py` 用 `"on" in desc` 匹配开关，误命中了 `Remote Control`（字母里包含 `on`）导致写入了 `6/1`（遥控器可添加开关），漏掉真正的 `2/1 Light-Switch Status`；同时 `is_xiaoai_bridge` 只查 `:speaker:`，漏掉了自带小爱和执行文本指令的 5 块 `小米智能中控屏`（`:control-panel:`）。
+- **已落地的改进**：
+  1. 已修改 `scripts/export-dashboard.py`：电源属性精确匹配 `-switch status` / `light-switch` / `siid=2,piid=1`；中控屏纳入小爱桥接识别并重跑生成台账；
+  2. 铁律固化：写任何设备控制规则前，一律复核 `mijia_get_device` 原始 `siid.piid` 描述，不轻信缩写摘要。
+
+## 3. [2026-12-21] 批量 `mijia_get_device` 传 `detail="full"` 触发 40KB 输出截断
+- **现场**：一次查询 5~10 台复杂灯带（含大量自定义服务）时，返回文本超过 `MAX_RESULT_BYTES (40,000)` 被截断，导致 JSON 解析失败。
+- **已落地的改进**：`export-dashboard.py` 已改为 `detail="summary"` + 每批 3 台 + 异常拆单台兜底；平时交互查询多设备优先用 `detail="summary"` 或指定 `siids`。
+
+## 4. [2026-12-21] 极客版「指定中控屏语音触发」的平台边界
+- **事实核查**：`小米智能中控屏 (xiaomi.controller.oh4w)` 的 MIoT Spec 事件仅有左/中/右物理按键单击和人体感应，**不存在语音关键词触发事件**。
+- **已落地的改进**：明确采用「中枢网关虚拟事件 + 米家 App 对应中控屏个人训练」双边接力方案，并按 `<区域>_<意图>` 命名虚拟事件写入总账，防止多屏串台。
+
+## 5. [2026-12-21] `browser-bridge.py` `focus-rule` JS IIFE 拼接 `lstrip("(")` 语法错误
+- **现场**：首次执行 `mijia_browser_canvas(focus_rule)` 返回 `actionResult: null`，排查发现 `js.strip().lstrip("(")` 把 `(() => {` 开头的两个左括号全剥掉，导致页面 `eval` 静默语法失败。
+- **已落地的改进**：将 `FIBER_FINDER_BODY` 拆成无外层括号的函数体，同步/异步场景分别显式拼接 `(() => {` 与 `(async () => {`。
+
+## 6. [2026-12-21] Windows `opencli.cmd` 多行 JS 截断与 Chrome 多窗口 `bind` 串页
+- **现场**：真机复测 `browser-bridge.py status --deep` 与 `focus-rule` 时，多行 JS 参数在 Windows `opencli.cmd` 批处理入口被换行截断（`SyntaxError: Unexpected token ')'`），且 Chrome 存在多个窗口时 `opencli browser bind` 误附着到 `about:blank` / 扩展空闲页导致返回 `null`。
+- **已落地的改进**（已在 `scripts/browser-bridge.py` 修复并真机验证通过）：
+  1. 新增 `collapse_js()` 将无单行注释的 JS 压为单行，彻底规避 `.cmd` 参数换行截断；
+  2. `eval_in_tab()` 先解绑残留 `mijia-studio` 会话，通过 `windows.update(focused:true)` + `tabs.update(active:true)` 聚焦目标窗口与标签页，再执行 `bind` 并强制校验 `identity.tabId == tab.id`；
+  3. 对 `data` 字符串返回值做 `json.loads` 解包，未登录时输出明确中文提示。
+
+## 7. [2026-12-21] 网关 `setGraph` 新建规则默认以启用态落盘
+- **现场**：调用 `mijia_create_graph` 虽向 `setGraph` 传入 `cfg.enable=false`，但经 `mijia_get_graphs` / `mijia_get_graph` 复核发现网关侧仍将新建规则置为 `enable: true`（而 `changeGraphConfig` / `mijia_toggle_graph` 才真正生效停用）。
+- **已落地的改进与规范**：创建完新规则后必须复核 `mijia_get_graphs` 状态，若需保持草稿待启用，应显式补调 `mijia_toggle_graph(enable=false)`，避免未经核验的传感器联动提前在真机触发；所有测试规则均需核对并置为 `[禁用]` 与总账对齐。
+
+## 8. [2026-12-21] 彻底替换 `opencli` 浏览器子进程链，升级为 Chrome MV3 扩展 + `/canvas/*` 长轮询直连
+- **现场**：`opencli` 方案每次画布联动需拉起 `python` + 多次 `opencli` 子进程，不仅串行耗时高，还会在多窗口时弹出 `OpenCLI Browser` 空闲窗口并抢占 Windows 前台焦点。
+- **已落地的改进**：
+  1. 新增 `src/mcp/canvasBridge.ts` 并在 `src/mcp/http.ts` 中挂入 `/canvas/poll`、`/canvas/heartbeat`、`/canvas/result`、`/canvas/status`、`/canvas/command`（复用 `127.0.0.1:3790` 常驻服务与现有 Host/Token 安全校验）；
+  2. 重构 `src/mcp/tools/misc.ts` 的 `mijia_browser_canvas` 为直连 `CanvasBridgeHub`（stdio 模式走 HTTP `/canvas/command`），彻底移除对 `opencli` 与 `scripts/browser-bridge.py` 的调用；
+  3. 在 `extension/` 下落地轻量 MV3 扩展（`manifest.json`、`background.js`、`content-relay.js`、`content-main.js`），利用 `MAIN` / `ISOLATED` 双世界通信与 Background SW 绕过内网 PNA/CORS，实现零弹窗、零抢焦点、免 F5 切换画布（< 50ms 级响应），并仅对确认匹配「米家自动化极客版」的页面激活心跳，忽略 NAS/路由器等其他 `192.168.*` 页面。
+
+## 9. [2026-12-21] Chrome MV3 `content_scripts[].matches` 不支持 IP 段后缀通配符
+- **现场**：首次在 `chrome://extensions` 加载 `<REPO_ROOT>/extension` 时，Chrome 报错 `Invalid value for 'content_scripts[0].matches[0]': Invalid host wildcard`。
+- **根因**：Chrome Match Pattern 规范只允许 `*` 作为完整主机名或域名前缀（如 `*.example.com`），不允许 `http://192.168.*/*` 这种末尾通配符。
+- **已落地的改进**：将 `extension/manifest.json` 的 `matches` 改为精确中枢网关地址 `http://<GATEWAY_IP>/*`（仓库以 `extension/manifest.template.json` 模板形式跟踪）并通过 JSON 校验与加载；同步把该规范、小爱车控/声纹词冲突与技能精简重构沉淀进 `mijia-geek-studio` Skill。
+
+## 10. [2026-12-21] 禁止凭灯组名猜测“已包含单灯”，且 Mesh 2.0 全屋不加 `300ms` 延时
+- **现场**：某区域配置全开/全关灯时，仅凭名称猜测灯组（如 `group.<example_id>`）已包含周边几盏射灯而跳过单灯，实机测试导致相关筒射灯未点亮；同时保守套用了 Mesh 1.0 的 `300ms` 分批延时，造成全屋蓝牙 Mesh 2.0 亮灯有明显分批延迟感。
+- **已落地的改进**：
+  1. 区域全开/全关规则改为包含该区域**全部灯组 + 全部独立灯具**（`2/1=true/false` 为幂等赋值，全覆盖保证零遗漏），同时删除所有 `300ms` 延时节点改单触发器直连并发；
+  2. 同步修改 `references/room-batch-lighting-template.md`：Mesh 2.0 环境默认无延时并发；「全开/全关某区域所有灯」场景下，在无法读取网关组内真实成员清单时，**必须同时覆盖灯组与该房间全部单灯，绝不凭名字剔除单灯**。
+
+## 11. [2026-12-23] MV3 扩展 `focus_rule` 在首页 `#/` 假报成功且画布空白
+- **现场**：极客版页面停留在 `#/` 首页时，调用 `mijia_browser_canvas(action="focus_rule")` 返回 `switched: true`、`url: "#/graph/<id>"`、`activeRuleName: ""`，但浏览器中并未渲染出新规则画布。
+- **根因（经极客版前端运行时分析实证）**：
+  1. 极客版将编辑器实例直接挂在 `window.editor`（`window.editor.graphTool`），但网关控制器 `kd` 位于 webpack 5 模块缓存（`self.webpackChunkai_config`）中，首页 `#/` 下旧版 React Fiber 扫描找不到 `kd` / `graphTool`，导致 `graphTool.rules` 未刷新；
+  2. 切入 `#/graph/:id` 后，画布组件 `Hh` 调用 `graphTool.setGraphConfig(id)`：若 `rules` 不含新建规则，`setGraphConfig` 会在改写 `this.id = id` 后直接 `return` 导致白屏，且再次切换同一 ID 会因 `if (this.id === t) return` 短路卡死；
+  3. 旧版脚本改完地址栏后直接用 URL `hashId` 假报 `switched: true`，未校验画布加载结果。
+- **已落地的改进（`extension/content-main.js` v1.0.1）**：
+  1. `getGraphTool()` 直取 `window.editor.graphTool`，`getKd()` 通过 `self.webpackChunkai_config` 遍历模块缓存精准获取 `kd`（保留 Fiber 扫描回退）；
+  2. `getStatusPayload()` 不再以 `Boolean(graphTool)` 误判登录态（因登录页已初始化 `window.editor`），且仅在画布页返回 `activeRuleId`；
+  3. `focusRulePayload()` 改为「拉最新列表写入 `graphTool.rules` + 顺带触发首页 `updateRuleList` + 清 `_graphMap` 缓存并重置 `graphTool.id = 0` 破短路 + 跳转路由 + 按需显式 `await graphTool.setGraphConfig(id)` + `window.update(true)` + 轮询校验 `.graph` DOM 与 `graphTool.graph.id`」闭环，未渲染完成绝不报假成功。

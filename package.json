@@ -1,0 +1,38 @@
+{
+  "name": "mijia-geek-studio",
+  "version": "1.0.0",
+  "description": "Self-hosted enhanced Mijia Automation Geek Edition engine, MCP server, browser bridge, and home lighting studio",
+  "license": "LicenseRef-MITNC-1.0",
+  "private": true,
+  "type": "commonjs",
+  "bin": {
+    "mijia-geek-studio-mcp": "./dist/mcp/mcp/cli.js"
+  },
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('dist/mcp',{recursive:true,force:true})\" && tsc -p tsconfig.mcp.json",
+    "test": "tsx --test \"tests/**/*.test.ts\"",
+    "mcp:http": "node dist/mcp/mcp/cli.js --http",
+    "setup": "node scripts/setup.mjs",
+    "export-ledger": "node scripts/setup.mjs --export-ledger"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.29.0",
+    "bn.js": "^5.2.1",
+    "bufferutil": "^4.1.0",
+    "elliptic": "^6.6.0",
+    "undici": "^7.10.0",
+    "ws": "^8.16.0",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "@types/bn.js": "^5.1.5",
+    "@types/elliptic": "^6.4.0",
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.5.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.6.0"
+  },
+  "engines": {
+    "node": ">=20.6.0"
+  }
+}

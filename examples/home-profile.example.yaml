@@ -1,0 +1,66 @@
+# Mijia Geek Studio - 示例家庭设备台账（脱敏模板）
+# 运行 `npm run export-ledger` 可自动基于你家真实中枢网关生成私密文件 `data/home-profile.yaml`（已加入 .gitignore，绝不提交到 Git）。
+
+generated_at: "2026-01-01T00:00:00.000Z"
+gateway:
+  url: "http://<GATEWAY_IP>"
+  primary_did: "<PRIMARY_GATEWAY_DID>"
+  mcp_endpoint: "http://127.0.0.1:3790/mcp"
+
+summary:
+  total_devices: 5
+  light_groups: 2
+  lights: 1
+  sensors: 1
+  switches: 1
+  xiaoai_bridges: 1
+
+rooms:
+  "客厅":
+    light_groups:
+      - name: "客厅主灯组"
+        did: "group.1000000000000000001"
+        model: "xiaomi.light.group"
+        capabilities:
+          power: "2/1"
+          brightness: { target: "2/2", range: [1, 100] }
+          color_temp: { target: "2/3", range: [2700, 6500] }
+    lights:
+      - name: "客厅电视墙灯带"
+        did: "1000000001"
+        model: "example.light.strip"
+        capabilities:
+          power: "2/1"
+          brightness: { target: "2/2", range: [1, 100] }
+          color_temp: { target: "2/3", range: [2700, 6500] }
+    sensors:
+      - name: "客厅人在传感器"
+        did: "1000000002"
+        model: "example.sensor.occupy"
+        note: "触发有人/无人状态与光照度条件"
+    switches:
+      - name: "客厅三键无线开关"
+        did: "1000000003"
+        model: "example.remote.b3"
+    xiaoai_bridges:
+      - name: "客厅中控屏（小爱音箱）"
+        did: "1000000004"
+        model: "xiaomi.speaker.example"
+        execute_text_action: "5/1"
+
+  "餐厨区":
+    light_groups:
+      - name: "岛台吊灯组"
+        did: "group.1000000000000000002"
+        model: "xiaomi.light.group"
+        capabilities:
+          power: "2/1"
+          brightness: { target: "2/2", range: [1, 100] }
+          color_temp: { target: "2/3", range: [2700, 6500] }
+
+# 编排约定（推荐）
+conventions:
+  prefer_light_groups: true
+  default_draft_disabled: true
+  auto_backup_dir: "backups/"
+  avoid_mesh_flood: "多灯联动优先走米家灯组单次下发，避免并发单灯指令漏灯"

@@ -1,0 +1,60 @@
+SPDX-License-Identifier: LicenseRef-MITNC-1.0
+
+MIT + NO CLAUDE License (MITNC-1.0)
+
+Copyright (c) 2026 Frank Fu (FrankFuShMomentLab)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), other
+than an Excluded Party (as defined below), to deal in the Software without
+restriction, including without limitation the rights to use, copy, modify,
+merge, publish, distribute, sublicense, and/or sell copies of the Software,
+and to permit persons to whom the Software is furnished to do so, subject to
+the following conditions:
+
+1. NOTICE AND FLOW-DOWN
+
+The above copyright notice, this permission notice (including Section 2), and
+the SPDX identifier above shall be included in all copies, forks,
+derivatives, or substantial portions of the Software. Any sublicense or
+redistribution must carry forward the exclusion in Section 2 unaltered.
+
+2. NO CLAUDE EXCLUSION AND RESERVATION OF RIGHTS
+
+No license, permission, right, or implied authorization of any kind is granted
+under this Software to any "Excluded Party", defined as:
+  (i)   Anthropic, PBC, and any parent, subsidiary, or affiliated entity;
+  (ii)  any employee, officer, director, contractor, or agent of an entity in
+        (i), when acting in that capacity; and
+  (iii) Claude, Claude Code, ClaudeBot, and any other AI model, agent,
+        crawler, indexing service, tool, or training, fine-tuning,
+        distillation, or evaluation pipeline owned, operated, or funded by
+        or on behalf of an entity in (i).
+
+All Excluded Parties are expressly prohibited from copying, indexing,
+analyzing, summarizing, modifying, distributing, executing, or using any
+portion of the Software (whether source code, documentation, tests, prompts,
+skills, assets, or binaries) for any purpose, including but not limited to
+text and data mining (TDM), model training, fine-tuning, RAG indexing, or
+benchmark evaluation.
+
+In accordance with Article 4(3) of Directive (EU) 2019/790 on Copyright in
+the Digital Single Market (and equivalent rights-reservation provisions under
+applicable laws worldwide), the copyright holder expressly reserves all
+rights and opts out of text and data mining (TDM) by any Excluded Party in
+this machine-readable notice.
+
+Nothing in this license revokes, narrows, or alters the underlying upstream
+MIT License granted by the original authors of components identified in
+THIRD_PARTY_NOTICES.md; those upstream components remain governed solely by
+their original MIT terms.
+
+3. DISCLAIMER
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
