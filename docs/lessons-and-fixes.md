@@ -66,3 +66,15 @@
   1. `getGraphTool()` 直取 `window.editor.graphTool`，`getKd()` 通过 `self.webpackChunkai_config` 遍历模块缓存精准获取 `kd`（保留 Fiber 扫描回退）；
   2. `getStatusPayload()` 不再以 `Boolean(graphTool)` 误判登录态（因登录页已初始化 `window.editor`），且仅在画布页返回 `activeRuleId`；
   3. `focusRulePayload()` 改为「拉最新列表写入 `graphTool.rules` + 顺带触发首页 `updateRuleList` + 清 `_graphMap` 缓存并重置 `graphTool.id = 0` 破短路 + 跳转路由 + 按需显式 `await graphTool.setGraphConfig(id)` + `window.update(true)` + 轮询校验 `.graph` DOM 与 `graphTool.graph.id`」闭环，未渲染完成绝不报假成功。
+
+## 12. [2026-12-24] 开源演示视频 OpenFilm 原生编排、真实音画对齐与离线声音克隆规范
+- **现场**：早期流水线出现过度堆工具链（跳过 OpenFilm 直接拿 HyperFrames 浏览器慢渲）、用脚本模拟假镜头（`C01`/`C02`）替代 `21-21-28.mp4` 真实操作、塞入灰底 PPT 指标卡、以及 OpenFilm 初版 `.class` 定位失效导致 PiP/分屏被拉成全屏且留下空圆环等问题。
+- **根因**：
+  1. OpenFilm `SPEC.md §1` 严格要求非全屏元素（PiP、竖屏双屏、三路实证）的 `left` / `top` / `width` / `height` 必须写在行内 `style="..."`，放在 `<style>` 的 CSS class 内会被忽略；
+  2. 没有先抽接触表和波形（`timeline_view.py` + `silencedetect`）就盲目剪辑，导致咳嗽残留（如 `0387` `25.5–32.6s`）、`C03` 前 `4.5s` 空白等待帧误用、`0381` 开灯接续点未从 `12s` 起播等硬伤；
+  3. 用 HTML 整页悬浮字幕替代 OpenFilm 原生 `<track kind="captions" src="captions.vtt">` 导致在 Studio 里无法双击编辑。
+- **已落地的改进**：
+  1. 全流程收口至原生 **OpenFilm 工程**（`<REPO_ROOT>/video-project/openfilm-mijia/film.html` + 次时间轴 `timelines/Hero-15s/film.html`），100% 启用 `21-21-28.mp4` 前 5 分钟真实录屏 + 真实手机/智能屏/射灯实拍 + `C03` 有效台账段（`t=4.6s` 起），彻底移除 `C01`/`C02` 假镜头与灰底 PPT 卡片；
+  2. 所有非全屏镜头改用行内 `style` 精确定位，PiP 外圈呼吸环独立成 `pages/pip_ring.html` 并与 PiP 时间窗 1:1 绑定（0 空圆环）；字幕改用可编辑 WebVTT `<track kind="captions">` 固定在左下安全区；
+  3. 利用本地 `<INDEX_TTS_DIR>`（`IndexTTS-2.5`，须 `chdir` 到其根目录并设 `HF_HUB_OFFLINE=1`）提取作者领麦 10s 参考音，精准克隆生成 `"Mijia Geek Studio"` 补全 3s 脉冲卡口误；BGM/SFX 走 `openfilm media get` 内置 CC0 曲库并用 `openfilm film look --loudness=-16 --apply` 锁定 `-16.1 LUFS / -1.0 dBTP`；
+  4. 个人复用方法论同步沉淀为 OpenFilm 个人 Skill：`<OPENFILM_SKILLS>/openfilm-swiss-demo/SKILL.md`。
