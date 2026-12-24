@@ -3,12 +3,12 @@ name: mijia-geek-studio
 description: 米家自动化极客版全流程智能编排指南。当创建、修改、排错或查看米家极客版规则，批量配置房间灯光、传感器或中控屏联动，管理规则/全局变量，或通过 Chrome MV3 扩展同步画布时使用。
 metadata:
   author: mijia-geek-studio
-  version: "1.4"
+  version: "1.5"
 ---
 
 # Mijia Geek Studio 标准作业程序（SOP）
 
-> **核心原则**：所有操作走「探活 → 查台账与 Spec → 中文确认 → 快照与校验落库 → MV3 扩展免刷新同步 → 总账与自省闭环」；优先复用本地已有台账与规则文本格式，每一步必须拿到可核验工具返回才算完成。
+> **核心原则**：所有操作走「探活 → 查台账与 Spec → 中文确认 → 快照与校验落库 → MV3 扩展免刷新同步 → 启用后手机端交接闭环 → 总账双表审计与自省」；优先复用本地已有台账与规则文本格式，每一步必须拿到可核验工具返回才算完成。
 
 ---
 
@@ -61,16 +61,22 @@ metadata:
 1. 所有写/改/删前引擎会自动保留增量快照到 `backups/`（回滚用 `mijia_list_snapshots` + `mijia_rollback_snapshot`）；
 2. 写完立即调用 **`mijia_check_layout({ id })`** 确认 `overlapCount == 0`、`edgesThroughCardCount == 0`；
 3. **关键复核**：因网关 `setGraph` 常将新规则默认置为 `[启用]`，写完必须调用 `mijia_get_graphs` 核对状态；若需保持草稿待启用，立即补调 `mijia_toggle_graph({ id, enable: false })`；
-4. 排障执行链路时用 `mijia_get_log({ graph, minutes, summary: true })`。
+4. 排障执行链路时用 `mijia_get_log({ graph, minutes, summary: true })`；
+5. **启用后手机端交接清单（强制硬门禁，按触发类型分流）**：
+   - **含 `4.e1` 虚拟事件的规则启用后**：回复末尾**必须直接输出**可照抄的手机米家 App 待办清单（固定模板见 [xiaoai-voice-and-scene-mapping.md](references/xiaoai-voice-and-scene-mapping.md)）：①「手动控制」名称 + 精确虚拟事件 ID（`主中枢网关` `4.e1`）；② 目标中控屏「语音设置 → 训练计划」全部口令（`+ 添加一种说法`）；③ `生效设备: 自定义设备` 只勾哪一块单屏；④ 不绑声纹、静默执行按需。**严禁只写进 `00_自动化总账.md` 就跳过对用户的提示。**
+   - **含云端天气桥接（如 `*_Weather_*`）的规则启用后**：必须同步输出 App「天气自动化」的触发条件与精确虚拟事件 ID。
+   - **纯本地无线开关 / 传感器 / 定时规则**：明确标一句「无需建手动控制/训练计划，仅需确认 App 按键模式前提 + 实体实测」——避免用户误以为漏了手机步骤，也避免把上一批未完成的语音待办淹没。
+   - **跨房间未闭环置顶提醒**：只要 `data/00_自动化总账.md` 第 3 节仍存在「App 绑定待办 / 待核」项，切换新房间或收尾汇报时必须顺带置顶提醒，直至用户明确确认完成。
 
 ### 6. Chrome 画布免刷新联动与服务重启守则
 - 若前面检测到 `connected: true && loggedIn: true`，调用 `mijia_browser_canvas({ action: "focus_rule", id, name })` 通过 MV3 `MAIN` world（`window.editor.graphTool` + webpack `kd` 缓存刷新 + `setGraphConfig`）无感切换到目标规则画布，并核验返回 `actionResult.switched === true` 且 `activeRuleName` / `nodeCount` 已渲染到位；全程保持登录态，不按 F5 刷新网页。
 - 仅修改 `extension/` 脚本时**无需重启 MCP 常驻服务**，只需在 `chrome://extensions` 点击该扩展的刷新按钮并重新加载登录页。
 - 若修改了 `src/mcp/` 并需重启常驻服务 `mijia-geek-studio-mcp`：**重启前必须提前告知用户**，因为重启会断开网关 `ECJPAKE` 会话，待重启完成再向其索取新的 6 位码重连。
 
-### 7. 总账同步与错题自愈闭环
+### 7. 总账同步、双表一致性审计与错题自愈闭环
 1. 每次建/改/启停规则或调整 App 侧手动控制/语音口令后，**必须同步更新外部全屋活台账** `<REPO_ROOT>/data/00_自动化总账.md`（含语音口令 ↔ 手动控制 ↔ 虚拟事件 ↔ 极客版规则对照表）；
-2. 每次新发现平台边界、工具坑位或流程瑕疵，将根因写入 `<REPO_ROOT>/docs/lessons-and-fixes.md`，并把修复固化进源码、脚本或本 Skill。
+2. **总账双表一致性审计（硬规定）**：每次更新 `data/00_自动化总账.md` 时，必须核对第 2 节（极客版规则总账）与第 3 节（语音/手动控制总表）的启停状态 100% 一致，并把「**网关规则状态**」与「**App 侧配套状态**」拆开写清，严禁再出现第 2 节已`启用`、第 3 节仍写`待启用`的漂移；
+3. 每次新发现平台边界、工具坑位或流程瑕疵，将根因写入 `<REPO_ROOT>/docs/lessons-and-fixes.md`，并把修复固化进源码、脚本或本 Skill。
 
 ---
 

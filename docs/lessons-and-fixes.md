@@ -78,3 +78,12 @@
   2. 所有非全屏镜头改用行内 `style` 精确定位，PiP 外圈呼吸环独立成 `pages/pip_ring.html` 并与 PiP 时间窗 1:1 绑定（0 空圆环）；字幕改用可编辑 WebVTT `<track kind="captions">` 固定在左下安全区；
   3. 利用本地 `<INDEX_TTS_DIR>`（`IndexTTS-2.5`，须 `chdir` 到其根目录并设 `HF_HUB_OFFLINE=1`）提取作者领麦 10s 参考音，精准克隆生成 `"Mijia Geek Studio"` 补全 3s 脉冲卡口误；BGM/SFX 走 `openfilm media get` 内置 CC0 曲库并用 `openfilm film look --loudness=-16 --apply` 锁定 `-16.1 LUFS / -1.0 dBTP`；
   4. 个人复用方法论同步沉淀为 OpenFilm 个人 Skill：`<OPENFILM_SKILLS>/openfilm-swiss-demo/SKILL.md`。
+
+## 13. [2026-12-24] 规则启用后缺「手机 App 交接清单」强制输出与总账第 2/3 节状态漂移
+- **现场**：某房间 4 条语音规则（如 `<AREA>_Arrive_LightsOn` 等）已在网关启用并在 `data/00_自动化总账.md` 第 2 节标为 `启用`，但回复末尾未直接给出可照抄的手机 App 绑定待办清单，且第 3 节仍停留在 `待启用 & App 绑定`；同时另一区域 2 条语音规则仍处于 `已启用（App 绑定待核）`，切换房间后未被置顶提醒。
+- **根因**：旧版 `SKILL.md` v1.4 只管到“落库 + 画布 + 写总账”，缺少：① 启用后按触发类型强制向用户输出手机 App 交接清单（以及未闭环待办置顶提醒）；② 总账第 2 节（极客版规则总账）与第 3 节（语音/手动控制总表）的启停状态一致性审计及「网关规则状态 / App 配套状态」分列。
+- **已落地的改进**：
+  1. `.agents/skills/mijia-geek-studio/SKILL.md` 升级至 `1.5`：在 Step 5 新增「启用后手机端交接清单（强制硬门禁，按触发类型分流）」（覆盖 `4.e1` 虚拟事件、`*_Weather_*` 云端天气桥接、纯本地无线开关/传感器/定时三类及未闭环置顶提醒）；在 Step 7 新增「总账双表一致性审计」硬规定；
+  2. `.agents/skills/mijia-geek-studio/references/xiaoai-voice-and-scene-mapping.md` 新增「四、标准回复交接模板（Agent 必抄输出）」，固化手动控制表 + 中控屏训练表 + 单屏隔离核对项 + 云端天气桥接表；
+  3. `AGENTS.md` 在「核心工作纪律 → 4. 安全写入闭环」补齐对齐项；
+  4. 本地私密总账 `data/00_自动化总账.md` 第 3 节拆清「网关规则状态」与「App 配套状态」两列，修正已启用语音规则的状态漂移（标注 `启用` / `已启用（App 绑定待办）`），核对第 2/3 节 100% 一致，并在文末变更流水登记本次修复。

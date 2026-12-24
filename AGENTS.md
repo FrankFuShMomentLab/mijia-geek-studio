@@ -32,5 +32,6 @@
    - 写完后调用 `mijia_check_layout`，若 Chrome 已打开极客版页面且加载了 `extension/` 扩展，则通过 `mijia_browser_canvas(action="focus_rule")` 走 `127.0.0.1:3790/canvas/*` 长轮询总线**免刷新**切换画布（零弹窗、零抢焦点、严禁整页 F5 刷新）；
    - 新建规则后若需保持草稿态，须复核 `mijia_get_graphs` 并显式 `mijia_toggle_graph(enable=false)`（因网关 `setGraph` 默认可能置为启用）；
    - 若修改 `src/mcp/` 并重启常驻服务 `mijia-geek-studio-mcp`，会断开当前网关 `ECJPAKE` 会话——**重启前务必提前提醒用户**，重启后再索取新的 6 位登录码重连；同样不要让用户对已登录的 `http://<GATEWAY_IP>` 标签页盲刷 F5；
-   - 写完同步更新总账 `data/00_自动化总账.md`；每次踩坑/报错须把根因转化为对源码/脚本/`SKILL.md` 的硬性修复并登记到 `docs/lessons-and-fixes.md`。
+   - 写完同步更新总账 `data/00_自动化总账.md`；每次踩坑/报错须把根因转化为对源码/脚本/`SKILL.md` 的硬性修复并登记到 `docs/lessons-and-fixes.md`；
+   - 启用含虚拟事件/App 桥接的规则后，必须按 `SKILL.md` 当场输出手机 App 待办清单（纯本地规则须注明无需建手动控制/训练计划），并保证总账第 2/3 节状态一致（拆清网关状态与 App 配套状态）。
 5. **隐私隔离**：`backups/`、`data/miot-specs/`、`data/home-profile.yaml`、`data/devices-preview.html`、`data/00_自动化总账.md`、`extension/manifest.json`、`ref/` 均已加入 `.gitignore`，禁止提交到公开仓库。
