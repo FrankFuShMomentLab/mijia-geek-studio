@@ -1,96 +1,89 @@
-<img src="./docs/assets/logo-512.png" width="52" align="left" alt="Mijia Geek Studio" />
+<p align="center">
+  <img src="./docs/assets/hero-swiss-banner.png" width="100%" alt="Mijia Geek Studio — 米家自动化极客版 · 用聊天的方式编排全屋自动化" />
+</p>
 
-# Mijia Geek Studio
-
-**米家自动化极客版 · 本地自然语言编排工作台**
-<br clear="left" />
-
-`RUNTIME: Node.js >= 20.6` · `TRANSPORT: Local ECJPAKE` · `CANVAS: Chrome MV3 (< 50 ms, 0 F5)` · `LICENSE: MITNC-1.0`
-
-知道家里的灯和传感器该怎么联动，就不该在手机巴掌屏里翻十几个页面，也不该在网页上像写代码一样拖几十张卡片玩“连连看”。直接说人话，让 AI Agent 完成参数核验、自动排版、快照备份与免刷新画布同步。
-
-![FIG. 01 — 实机双栏工作流](./docs/assets/showcase-live-workflow.png)
-
-<sub><code>FIG. 01</code> — 左：AI 核对设备真实参数并输出虚拟事件两步绑定指引 ｜ 右：Chrome 极客版免 F5 直切原生规则画布</sub>
+<p align="center">
+  <code>Node.js &gt;= 20.6</code> &nbsp;·&nbsp;
+  <code>Local ECJPAKE</code> &nbsp;·&nbsp;
+  <code>Chrome MV3 · &lt; 50 ms</code> &nbsp;·&nbsp;
+  <code>MD ↔ HTML Ledger</code> &nbsp;·&nbsp;
+  <code>MITNC-1.0</code>
+</p>
 
 ---
 
-## 01 — 痛点与范式对比
+## 01 — 用起来是什么流程？
 
-| 维度 | 手机米家 App | 网页版米家极客版 | Mijia Geek Studio（口喷模式） |
+不用翻十几个手机页面，也不用像画电路图一样手拖几十张卡片。整个使用过程只有 **4 步**：
+
+![FIG. 01 — 四步使用体验流程](./docs/assets/fig-user-journey.png)
+
+<sub><code>FIG. 01</code> — 从安装连网关、像聊天一样定方案、自动连连看弹出画布，到确认启用后的 App 交接与可视化总账回顾。</sub>
+
+| 对比维度 | 手机米家 App | 网页版极客版 | Mijia Geek Studio |
 | :--- | :--- | :--- | :--- |
-| **编排方式** | 巴掌屏在十几个页面间来回点选、复制粘贴 | 类蓝图可视化“连连看”，手动拖拽几十张卡片与连线 | 直接像聊天一样说人话，AI 自动生成完整逻辑图 |
-| **可读性与维护** | 几天后回头看密密麻麻一长串文字，很难读懂 | 动错一根线排查半天，节点一多全靠人工排布 | `mijia_check_layout` 自动防重叠排版，带注释卡片 |
-| **外部同步体验** | — | 外部写入后往往要按 `F5` 刷新并重输 6 位登录码 | Chrome MV3 扩展 `< 50 ms` 免 `F5` 无感切画布 |
-| **防漏灯 / 防错** | 全靠个人记忆，容易漏选同区单灯或误覆盖场景 | 直接写入生效，误改后难以快速回溯 | 写前校验真实 MIoT Spec、默认停用草稿 + 增量快照回滚 |
+| **创建一条规则** | 在多个页面间反复点选、复制条件 | 手动拖拽几十张卡片与连线 | 直接说需求，AI 先给方案再生成逻辑图 |
+| **核对与防误改** | 列表长了以后很难看清逻辑 | 动错一根线排查半天，无草稿回滚 | 默认停用草稿落盘 + 写前快照一键回滚 |
+| **外部写入同步** | — | 往往需要 `F5` 刷新并重输 6 位登录码 | Chrome MV3 `< 50 ms` 免刷新直切画布 |
+| **事后回顾与交接** | 分散在各个房间和场景里 | 只看得到网关规则，看不到 App 口令 | 总账 MD 自动同步离线双主题 HTML，未确认每轮提醒 |
 
 ---
 
-## 02 — 真机全链路实证
+## 02 — 真实交互与运行效果
 
-![FIG. 02 — 语音与房间灯光物理联动](./docs/assets/showcase-voice-lighting.png)
+### 语音、屏幕与灯光联动
 
-<sub><code>FIG. 02</code> — 从手机「手动控制」绑定虚拟事件暗号、智能中控屏单屏语音唤醒，到房间顶面射灯同步亮灭</sub>
+对房间里的智能中控屏说一句自然口令（如「观影模式」「结束观影」），经中枢网关虚拟事件触发极客版规则，灯光即时同步切换。哪怕第一次接触极客版，AI 也会按确定性脚本给出手机端两步绑定指引。
 
-- **100% 遵循米家原生规范**：生成的自动化规则在手机米家 App 里随时可以点开查看和微调，不破坏原有家庭配置。
-- **零门槛打通语音与手动控制**：哪怕第一次用极客版、不清楚什么是“手动添加 / 虚拟事件”，AI 也会手把手引导你用中枢网关**虚拟事件（暗号）**串起手机「手动控制」与智能中控屏小爱训练，实现一句话切换“观影模式 / 结束观影”。
+![FIG. 02 — 语音、屏幕与灯光三联实拍](./docs/assets/fig-voice-proof-framed.png)
+
+<sub><code>FIG. 02</code> — 手机「手动控制」绑定虚拟事件 → 中控屏单屏语音唤醒 → 顶面射灯同步亮灭。</sub>
+
+### 自动排版的多节点画布
+
+生成的规则 100% 遵循米家原生格式，随时可以在手机米家 App 或极客版网页里继续查看和微调；复杂分支也会自动完成无重叠排版。
+
+![FIG. 03 — 极客版原生多节点画布（放大宽幅）](./docs/assets/fig-canvas-wide.png)
+
+<sub><code>FIG. 03</code> — 真实多节点自动化画布：单触发并发扇出，<code>0</code> 重叠、<code>0</code> 连线穿卡。</sub>
+
+### 同步离线可视化总账（亮白 / 暗黑双主题）
+
+每次更新 `data/00_自动化总账.md`，`npm run audit:ledger` 会自动校验双表状态一致性、重复 ID，并同步导出双击即开的离线 HTML 总账：支持**全部区域 / 分区显示**、**表格 / 卡片**切换、`/` 快捷键搜索与一键复制 ID。
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="./docs/assets/showcase-real-complex-canvas.png" width="100%" alt="FIG. 03 — 真实极客版多节点规则画布" />
+      <img src="./docs/assets/fig-ledger-light-framed.png" width="100%" alt="FIG. 04 — 离线可视化总账（亮白）" />
       <br />
-      <sub><code>FIG. 03</code> — 真实极客版多节点规则画布：直观对比手拖“连连看”复杂度与 <code>0</code> 重叠自动布局</sub>
+      <sub><code>FIG. 04</code> — 亮白模式：<code>App 手动控制名</code> 与 <code>极客版规则名</code> 并列对照，按区域分组一目了然（脱敏示例）。</sub>
     </td>
     <td width="50%" valign="top">
-      <img src="./docs/assets/showcase-swiss-ledger.png" width="100%" alt="FIG. 04 — 纯黑白网格全屋设备与 MIoT Spec 台账" />
+      <img src="./docs/assets/fig-ledger-dark-framed.png" width="100%" alt="FIG. 05 — 离线可视化总账（暗黑）" />
       <br />
-      <sub><code>FIG. 04</code> — 一句 Prompt 自动导出的纯黑白网格全屋设备与 MIoT Spec 台账（脱敏示例）</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="./docs/assets/showcase-ledger-html-light.png" width="100%" alt="FIG. 05 — 同步可视化总账（亮白 Studio Minimalist）" />
-      <br />
-      <sub><code>FIG. 05</code> — 离线可视化总账（亮白模式）：同时展示 <code>App 手动控制名</code> 与 <code>极客版规则名</code>，支持全部区域 / 分区显示（脱敏示例）</sub>
-    </td>
-    <td width="50%" valign="top">
-      <img src="./docs/assets/showcase-ledger-html-dark.png" width="100%" alt="FIG. 06 — 同步可视化总账（暗黑 Monolith）" />
-      <br />
-      <sub><code>FIG. 06</code> — 离线可视化总账（暗黑模式）：全量规则筛选、状态微圆点、<code>0</code> 漂移审计徽标与零依赖单文件同步（脱敏示例）</sub>
+      <sub><code>FIG. 05</code> — 暗黑模式：全量规则状态筛选、<code>0</code> 漂移审计徽标与零外部依赖单文件同步（脱敏示例）。</sub>
     </td>
   </tr>
 </table>
 
 ---
 
-## 03 — 核心机制与双通道架构
+## 03 — 核心使用保障
 
-- **3.1 · 原生规范直出**：支持 Google Antigravity (Gemini)、OpenAI Codex、Cursor、Windsurf、Hermes 等客户端，直接生成合法极客版逻辑图。
-- **3.2 · 写前 MIoT Spec 校验与增量快照回滚**：写入中枢网关前核对设备真实属性、量程与枚举；默认以安全停用草稿态（`enable: false`）落盘，并在每次写/改/删前自动保存增量快照支持一键回滚。
-- **3.3 · Chrome MV3 双世界 `< 50 ms` 免 `F5` 画布同步**：通过 [extension/](./extension/) 与本地 `127.0.0.1:3790/canvas/*` 长轮询桥接，写完瞬间直接跳出整齐画布（零弹窗、零抢焦点）。
-- **3.4 · Mesh 2.0 防漏灯与防误触实战 Skill**：内置 `mijia-geek-studio` 技能库，固化全屋蓝牙 Mesh 2.0「灯组 + 独立单灯」全覆盖防漏灯、中控屏单屏语音防串台与新建草稿防误触规范。
-- **3.5 · 跨平台纯 Node 零 Python 依赖自举**：[scripts/setup.mjs](./scripts/setup.mjs) 支持 Windows / macOS / Linux，自动完成扩展渲染、常驻 MCP 服务注册与全屋设备台账导出。
-- **3.6 · 总账代码化审计、确定性交接与离线可视化同步**：[scripts/audit-ledger.mjs](./scripts/audit-ledger.mjs) 与 [scripts/render-ledger-html.mjs](./scripts/render-ledger-html.mjs) 零依赖校验双表状态一致性、重复 ID、生成手机 App 交接清单与高可读性待确认提醒，并自动同步导出纯离线单文件 `data/ledger-preview.html`（支持全部区域 / 分区显示、表格 / 卡片与亮 / 暗双主题切换）。
-
-![FIG. 07 — 双通道系统架构](./docs/assets/arch-dual-channel.svg)
-
-<details>
-<summary><code>FIG. 08</code> — 展开查看：安全校验与 &lt; 50 ms 免 F5 画布同步时序图</summary>
-
-![FIG. 08 — 安全校验与免 F5 画布同步时序图](./docs/assets/seq-zero-refresh-flow.svg)
-
-</details>
+- **先确认、再写入**：修改已启用规则前先列清「触发 → 条件 → 动作（精确设备与数值）→ 退出/恢复」；新建规则默认以停用草稿（`enable: false`）落盘并留增量快照。
+- **防漏灯与单屏隔离**：遵循 Mesh 2.0「灯组 + 独立单灯」全覆盖原则，保留氛围灯带色彩记忆；中控屏训练绑定单屏生效，不同房间可用相同口令互不串台。
+- **交接与提醒代码化**：启用后由脚本确定性生成手机 App 交接清单（语音 / 云端天气桥接 / 纯本地规则自动分流）；未确认与暂缓事项在每轮对话开头以分区短表友好提醒。
+- **隐私本机隔离**：家庭设备台账、快照、总账 MD 与 `data/ledger-preview.html` 均已加入 `.gitignore`，仅存于你的电脑。
 
 ---
 
-## 04 — 快速开始
+## 04 — 3 步快速开始
 
-环境要求：Node.js `>= 20.6.0` · 小米中枢网关（与电脑处于同一局域网） · Chrome 浏览器
+环境要求：Node.js `>= 20.6.0` · 小米中枢网关（与电脑同局域网） · Chrome 浏览器
 
 ### A. 一句 Prompt 自动安装（推荐）
 
-在受支持的 AI 客户端（Antigravity / Codex / Cursor / Windsurf / Hermes）中打开本仓库，发送：
+在支持的 AI 客户端（Google Antigravity / Gemini、OpenAI Codex、Cursor、Windsurf、Hermes）中打开本仓库，发送：
 
 ```text
 请阅读本仓库的 AGENTS.md，帮我完成 mijia-geek-studio 的本地部署、浏览器扩展配置与全屋设备台账初始化。我的米家中枢网关局域网 IP 是 <填你的网关IP>。
@@ -98,33 +91,46 @@
 
 ### B. 手动 3 步部署
 
-1. **安装依赖并构建**：
-   ```bash
-   npm install && npm run build
-   ```
-2. **运行一键初始化向导**（自动生成 `extension/manifest.json`、注册本地 `127.0.0.1:3790` 常驻 MCP 服务并挂载受支持的 AI 客户端）：
-   ```bash
-   node scripts/setup.mjs --gateway <你的中枢网关IP>
-   ```
-3. **加载 Chrome 扩展与网关鉴权**：
-   - 在 Chrome 打开 `chrome://extensions`，开启右上角「开发者模式」→ 点击「加载未打包的扩展程序」选择本仓库 `extension` 目录；
-   - 在 Chrome 打开 `http://<你的中枢网关IP>` 登录米家自动化极客版；
-   - AI 首次操作提示鉴权时，输入「米家 App → 中枢网关 → 右上角 `···` → 自动化极客版」的 6 位一次性登录码完成连接（可选运行 `npm run export-ledger` 导出全屋设备台账）。
+```bash
+# 1. 安装依赖并构建
+npm install && npm run build
 
-### C. 日常总账审计与可视化同步
+# 2. 生成扩展配置、注册本地 MCP 常驻服务（127.0.0.1:3790）并挂载 AI 客户端
+node scripts/setup.mjs --gateway <你的中枢网关IP>
+```
 
-| 命令 | 说明 |
+3. 在 Chrome 打开 `chrome://extensions` 开启「开发者模式」→「加载未打包的扩展程序」选择本仓库 `extension` 目录；打开 `http://<你的中枢网关IP>` 登录极客版，首次连线时输入「米家 App → 中枢网关 → 右上角 `···` → 自动化极客版」的 6 位一次性登录码即可（可选运行 `npm run export-ledger` 导出全屋设备台账）。
+
+### C. 日常总账与交接命令
+
+| 命令 | 用途 |
 | :--- | :--- |
-| `npm run audit:ledger` | 审计 `data/00_自动化总账.md`（双表状态、App 漂移、重复 ID），并**自动同步生成** `data/ledger-preview.html`（加 `-- --strict` 严格报错，加 `-- --no-html` 跳过导出） |
-| `npm run ledger:html` | 独立导出离线单文件可视化总账 `data/ledger-preview.html`（双击即开，无需启服务，已加入 `.gitignore`） |
-| `npm run ledger:watch` | 监听 `data/00_自动化总账.md` 变更（`300ms` 防抖），保存后自动重新生成 `data/ledger-preview.html` |
-| `npm run handoff:ledger` | 按总账确定性生成手机米家 App 交接清单（支持 `-- --area "<区域>"` 或 `-- --ids <id1,id2>`，自动覆盖语音 / 天气桥接 / 纯本地规则说明） |
+| `npm run audit:ledger` | 审计总账一致性与重复 ID，并自动同步生成 `data/ledger-preview.html`（支持 `-- --strict` / `-- --no-html`） |
+| `npm run ledger:html` | 独立导出离线可视化总账 `data/ledger-preview.html`（双击即开，无需启服务） |
+| `npm run ledger:watch` | 监听 `data/00_自动化总账.md` 保存变更，防抖自动重生成 HTML |
+| `npm run handoff:ledger` | 确定性生成手机米家 App 交接清单（支持 `-- --area "<区域>"` 或 `-- --ids <id1,id2>`） |
 | `node scripts/audit-ledger.mjs --reminder-only` | 输出 `OPEN` 与 `DEFERRED`（以后再说）分区短表友好提醒 |
-
-> 提示：`data/ledger-preview.html` 内置 `全部区域 / 分区显示`、`表格 / 卡片`、`亮色 / 暗色` 切换、`/` 搜索快捷键及点击复制 ID；`App 手动控制名` 与 `极客版规则名` 并列展示且不含「差异」列。
 
 ---
 
-## 05 — 开源协议
+## 05 — 工作原理（按需展开）
+
+<details>
+<summary><code>FIG. 06</code> — 展开查看：双通道系统架构图</summary>
+
+![FIG. 06 — 双通道系统架构](./docs/assets/arch-dual-channel.svg)
+
+</details>
+
+<details>
+<summary><code>FIG. 07</code> — 展开查看：安全校验与 &lt; 50 ms 免 F5 画布同步时序图</summary>
+
+![FIG. 07 — 安全校验与免 F5 画布同步时序图](./docs/assets/seq-zero-refresh-flow.svg)
+
+</details>
+
+---
+
+## 06 — 开源协议
 
 本项目采用 **`MIT + NO CLAUDE License (MITNC-1.0)`**（详见 [LICENSE](./LICENSE) 与 [CLAUDE.md](./CLAUDE.md)），欢迎开发者与非 Claude 系 AI Agent（Google Antigravity / Gemini、OpenAI Codex、Cursor、Windsurf、Hermes 等）自由使用与贡献，明确排除 Anthropic / Claude 系模型、客户端及训练管线。
