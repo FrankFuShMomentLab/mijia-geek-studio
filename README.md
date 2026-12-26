@@ -10,6 +10,13 @@
   <code>MITNC-1.0</code>
 </p>
 
+| 核心能力 | 说明 |
+| :--- | :--- |
+| **ECJPAKE 局域网直连** | 直连小米中枢网关，零云端中转、零第三方依赖 |
+| **Chrome MV3 `< 50 ms` · 0 F5** | 写完规则自动切换极客版画布，免刷新、不掉登录态 |
+| **先校验 · 默认停用 + 快照回滚** | 写前核对真实设备参数，自动留增量快照，随时一键回滚 |
+| **MD ↔ HTML 双主题总账** | 每次审计自动同步离线网页，支持全部区域 / 分区显示与每轮友好提醒 |
+
 ---
 
 ## 01 — 用起来是什么流程？
@@ -35,36 +42,29 @@
 
 对房间里的智能中控屏说一句自然口令（如「观影模式」「结束观影」），经中枢网关虚拟事件触发极客版规则，灯光即时同步切换。哪怕第一次接触极客版，AI 也会按确定性脚本给出手机端两步绑定指引。
 
-![FIG. 02 — 语音、屏幕与灯光三联实拍](./docs/assets/fig-voice-proof-framed.png)
+![FIG. 02 — 语音、屏幕与灯光实拍（2 行大画幅）](./docs/assets/fig-voice-proof-framed.png)
 
-<sub><code>FIG. 02</code> — 手机「手动控制」绑定虚拟事件 → 中控屏单屏语音唤醒 → 顶面射灯同步亮灭。</sub>
+<sub><code>FIG. 02</code> — 上行：手机「手动控制」绑定虚拟事件 + 中控屏单屏语音唤醒；下行：顶面射灯亮灭物理对比。</sub>
 
 ### 自动排版的多节点画布
 
 生成的规则 100% 遵循米家原生格式，随时可以在手机米家 App 或极客版网页里继续查看和微调；复杂分支也会自动完成无重叠排版。
 
-![FIG. 03 — 极客版原生多节点画布（放大宽幅）](./docs/assets/fig-canvas-wide.png)
+![FIG. 03 — 极客版原生多节点画布（紧裁总览）](./docs/assets/fig-canvas-wide.png)
 
-<sub><code>FIG. 03</code> — 真实多节点自动化画布：单触发并发扇出，<code>0</code> 重叠、<code>0</code> 连线穿卡。</sub>
+<sub><code>FIG. 03</code> — 真实多节点并发扇出画布（紧裁去边）：单触发并发扇出，<code>0</code> 重叠、<code>0</code> 连线穿卡。</sub>
 
-### 同步离线可视化总账（亮白 / 暗黑双主题）
+### 同步离线可视化总账（亮白 / 暗黑双主题 · 全宽堆叠）
 
 每次更新 `data/00_自动化总账.md`，`npm run audit:ledger` 会自动校验双表状态一致性、重复 ID，并同步导出双击即开的离线 HTML 总账：支持**全部区域 / 分区显示**、**表格 / 卡片**切换、`/` 快捷键搜索与一键复制 ID。
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <img src="./docs/assets/fig-ledger-light-framed.png" width="100%" alt="FIG. 04 — 离线可视化总账（亮白）" />
-      <br />
-      <sub><code>FIG. 04</code> — 亮白模式：<code>App 手动控制名</code> 与 <code>极客版规则名</code> 并列对照，按区域分组一目了然（脱敏示例）。</sub>
-    </td>
-    <td width="50%" valign="top">
-      <img src="./docs/assets/fig-ledger-dark-framed.png" width="100%" alt="FIG. 05 — 离线可视化总账（暗黑）" />
-      <br />
-      <sub><code>FIG. 05</code> — 暗黑模式：全量规则状态筛选、<code>0</code> 漂移审计徽标与零外部依赖单文件同步（脱敏示例）。</sub>
-    </td>
-  </tr>
-</table>
+![FIG. 04 — 离线可视化总账（亮白 · 分区对照）](./docs/assets/fig-ledger-light-framed.png)
+
+<sub><code>FIG. 04</code> — 亮白模式（分区显示）：<code>App 手动控制名</code> 与 <code>极客版规则名</code> 并列对照，一键复制 ID（脱敏示例）。</sub>
+
+![FIG. 05 — 离线可视化总账（暗黑 · 全量审计）](./docs/assets/fig-ledger-dark-framed.png)
+
+<sub><code>FIG. 05</code> — 暗黑模式（全部规则）：状态筛选、<code>0</code> 漂移审计徽标与零依赖单文件同步（脱敏示例）。</sub>
 
 ---
 
