@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
  * 本地私密总账 `data/00_自动化总账.md` 审计与确定性输出生成工具（零外部依赖）：
- * 1. 审计第 2 节（极客版规则总账）与第 3 节（语音/手动控制总表）的规则 ID 与启停状态一致性
- * 2. 审计重复规则 ID、重复虚拟事件 ID、重复待确认编号及第 3 节双列结构
- * 3. 提取第 6 节「待确认事项」中的全部 OPEN 与 DEFERRED 条目，生成高可读性的开头友好提醒
- * 4. 确定性生成「启用后手机米家 App 交接清单」（按虚拟事件 / 云端天气桥接 / 纯本地规则自动分流），减少 LLM 自由发挥漏项
+ * 1. 全量解析第 1~6 节（节点、规则、语音/手动映射、变量、变更流水、排障提示、待确认事项）
+ * 2. 审计第 2/3 节规则 ID 与启停状态一致性、重复 ID 及双列结构
+ * 3. 生成高可读性的开头友好提醒表格（OPEN + DEFERRED）与确定性手机米家 App 交接清单
+ * 4. 同步导出离线单文件 HTML 可视化总账 `data/ledger-preview.html`（支持 `--watch` 热重生成）
  *
  * 用法：
  *   node scripts/audit-ledger.mjs
@@ -12,13 +12,16 @@
  *   node scripts/audit-ledger.mjs --json
  *   node scripts/audit-ledger.mjs --strict
  *   node scripts/audit-ledger.mjs --reminder-only
- *   node scripts/audit-ledger.mjs --handoff
  *   node scripts/audit-ledger.mjs --handoff --area <区域>
  *   node scripts/audit-ledger.mjs --handoff --ids <id1,id2>
+ *   node scripts/audit-ledger.mjs --export-html [--html-out <path>]
+ *   node scripts/audit-ledger.mjs --no-html
+ *   node scripts/audit-ledger.mjs --watch
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { renderLedgerHtml } from "./render-ledger-html.mjs";
 
 const DEFAULT_LEDGER_PATH = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
@@ -72,6 +75,23 @@ function extractMatches(text, regex) {
   return [...new Set(text.match(regex) || [])];
 }
 
+function parseSection1Nodes(section1Text) {
+  const nodes = [];
+  for (const line of section1Text.split(/\r?\n/)) {
+    const cells = parseTableCells(line);
+    if (!cells || cells.length < 5) continue;
+    if (cells[0] === "区域") continue;
+    nodes.push({
+      area: cells[0],
+      name: stripBackticks(cells[1]),
+      did: stripBackticks(cells[2]),
+      model: stripBackticks(cells[3]),
+      role: cells[4],
+    });
+  }
+  return nodes;
+}
+
 function parseSection2Rules(section2Text) {
   const rules = new Map();
   const duplicateRuleIds = [];
@@ -96,6 +116,7 @@ function parseSection2Rules(section2Text) {
       trigger,
       target: cells[5] || "",
       appNote,
+      snapshot: cells[7] ? stripBackticks(cells[7]) : "",
       weatherEvents,
     });
   }
@@ -124,6 +145,7 @@ function parseSection3Mappings(section3Text) {
     }
 
     const ruleId = ruleMatch[1];
+    const ruleNameInS3 = ruleMatch[2].trim();
     if (cells.length < 8) {
       formatWarnings.push({
         eventId,
@@ -139,12 +161,76 @@ function parseSection3Mappings(section3Text) {
       manualName: stripBackticks(cells[3]),
       eventId,
       ruleId,
+      ruleNameInS3,
       gatewayStatusRaw: cells.length >= 8 ? cells[6] : "",
       gatewayStatus: cells.length >= 8 ? normalizeStatus(cells[6]) : "",
       appStatus: cells.length >= 8 ? cells[7] : cells[6] || "",
     });
   }
   return { mappings, formatWarnings, duplicateEventIds: [...new Set(duplicateEventIds)] };
+}
+
+function parseSection3Variables(section3Text) {
+  const variables = [];
+  let inVars = false;
+  for (const line of section3Text.split(/\r?\n/)) {
+    if (/全局状态变量/.test(line)) {
+      inVars = true;
+      continue;
+    }
+    if (!inVars) continue;
+    const m = line.match(/^>\s*-\s*`([^`]+)`（([^）]*)）[，,、\s]*(.*)$/);
+    if (!m) {
+      if (line.trim() && !line.trim().startsWith(">")) break;
+      continue;
+    }
+    const name = m[1].trim();
+    const meta = m[2].trim();
+    const rest = m[3].replace(/[；;。\s]+$/, "").trim();
+    const parts = meta.split(/[、,，]/).map((p) => stripBackticks(p.trim())).filter(Boolean);
+    const scope = parts[0] || "global";
+    const type = parts[1] || "number";
+    const initPart = parts.find((p) => p.includes("初值")) || "";
+    const initial = initPart.replace(/初值\s*/, "").trim();
+    const labelPart = parts.find((p) => p.includes("「")) || "";
+    const desc = [labelPart, rest].filter(Boolean).join(" — ");
+    variables.push({ name, scope, type, initial, desc });
+  }
+  return variables;
+}
+
+function parseSection4Changelog(section4Text) {
+  const entries = [];
+  for (const line of section4Text.split(/\r?\n/)) {
+    const cells = parseTableCells(line);
+    if (!cells || cells.length < 3) continue;
+    if (cells[0] === "日期") continue;
+    entries.push({
+      date: cells[0],
+      target: cells[1],
+      summary: cells[2],
+      snapshot: cells[3] || "—",
+    });
+  }
+  return entries.reverse();
+}
+
+function parseSection5Troubleshooting(section5Text) {
+  const tips = [];
+  let current = null;
+  for (const line of section5Text.split(/\r?\n/)) {
+    const topMatch = line.match(/^-\s+(.+)$/);
+    if (topMatch) {
+      current = { title: topMatch[1].replace(/[：:]\s*$/, "").trim(), items: [] };
+      tips.push(current);
+      continue;
+    }
+    const subMatch = line.match(/^\s{2,}-\s+(.+)$/);
+    if (subMatch && current) {
+      current.items.push(subMatch[1].trim());
+    }
+  }
+  return tips;
 }
 
 function parsePendingItems(sectionText) {
@@ -195,13 +281,33 @@ function parsePendingItems(sectionText) {
   return { open, deferred, duplicatePendingIds: [...new Set(duplicatePendingIds)] };
 }
 
+function aggregateAreas(nodes, rules, mappings) {
+  const map = new Map();
+  const touch = (area) => {
+    const key = area || "未分区";
+    if (!map.has(key)) map.set(key, { name: key, ruleCount: 0, voiceCount: 0, nodeCount: 0 });
+    return map.get(key);
+  };
+  for (const r of rules) touch(r.area).ruleCount++;
+  for (const m of mappings) touch(m.area).voiceCount++;
+  for (const n of nodes) touch(n.area).nodeCount++;
+  return [...map.values()];
+}
+
 export function auditLedgerMarkdown(markdown) {
+  const s1Text = splitSection(markdown, /^##\s+一、/);
   const s2Text = splitSection(markdown, /^##\s+二、/);
   const s3Text = splitSection(markdown, /^##\s+三、/);
+  const s4Text = splitSection(markdown, /^##\s+四、/);
+  const s5Text = splitSection(markdown, /^##\s+五、/);
   const sPendingText = splitSection(markdown, /^##\s+.*待确认事项/);
 
+  const nodes = parseSection1Nodes(s1Text);
   const { rules, duplicateRuleIds } = parseSection2Rules(s2Text);
   const { mappings, formatWarnings, duplicateEventIds } = parseSection3Mappings(s3Text);
+  const variables = parseSection3Variables(s3Text);
+  const changelog = parseSection4Changelog(s4Text);
+  const troubleshooting = parseSection5Troubleshooting(s5Text);
   const { open, deferred, duplicatePendingIds } = parsePendingItems(sPendingText);
 
   const statusMismatches = [];
@@ -242,12 +348,18 @@ export function auditLedgerMarkdown(markdown) {
 
   const ruleList = [...rules.values()];
   const weatherRules = ruleList.filter((rule) => rule.weatherEvents.length > 0);
+  const areas = aggregateAreas(nodes, ruleList, mappings);
 
   return {
     section2RuleCount: rules.size,
     section3MappingCount: mappings.length,
+    areas,
+    nodes,
     rules: ruleList,
     mappings,
+    variables,
+    changelog,
+    troubleshooting,
     weatherRules,
     duplicateRuleIds,
     duplicateEventIds,
@@ -315,11 +427,6 @@ function isAppStatusClosed(appStatus) {
   return normalized === "已完成" || normalized === "已暂停" || normalized.startsWith("已完成");
 }
 
-/**
- * 确定性生成手机米家 App 交接清单（按虚拟事件 / 云端天气桥接 / 纯本地规则自动分流）。
- * - 传 ids 或 area：按范围输出对应语音项、天气桥接项与纯本地规则说明
- * - 不传过滤条件：仅输出第 3 节中所有尚未闭环（非纯「已完成」/「已暂停」）的语音项
- */
 export function formatHandoffChecklist(result, options = {}) {
   const areaFilter = options.area ? options.area.trim() : "";
   const idSet = new Set((options.ids || []).map((id) => id.trim()).filter(Boolean));
@@ -432,7 +539,7 @@ export function formatHandoffChecklist(result, options = {}) {
 function formatTextReport(result) {
   const lines = [];
   lines.push(
-    `总账审计：第 2 节规则 ${result.section2RuleCount} 条 | 第 3 节映射 ${result.section3MappingCount} 条`
+    `总账审计：第 2 节规则 ${result.section2RuleCount} 条 | 第 3 节映射 ${result.section3MappingCount} 条 | 节点 ${result.nodes.length} | 变量 ${result.variables.length}`
   );
   lines.push(
     `双表状态不一致：${result.statusMismatches.length} 条 | App「待启用」漂移：${result.appDriftWarnings.length} 条 | 表结构告警：${result.formatWarnings.length} 条`
@@ -470,6 +577,23 @@ function formatTextReport(result) {
   return lines.join("\n");
 }
 
+function defaultHtmlOutFor(ledgerPath) {
+  return path.join(path.dirname(ledgerPath), "ledger-preview.html");
+}
+
+function writeHtmlPreview(result, ledgerPath, htmlOutPath) {
+  const outPath = htmlOutPath || defaultHtmlOutFor(ledgerPath);
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  const relativeSource = path.relative(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), ledgerPath).replace(/\\/g, "/");
+  const html = renderLedgerHtml(result, {
+    title: "家庭自动化总账",
+    sourceFile: relativeSource && !relativeSource.startsWith("..") ? relativeSource : path.basename(ledgerPath),
+    reminderMarkdown: formatFriendlyReminder(result),
+  });
+  fs.writeFileSync(outPath, html, "utf8");
+  return outPath;
+}
+
 function parseArgs(argv) {
   const args = {
     path: DEFAULT_LEDGER_PATH,
@@ -477,6 +601,10 @@ function parseArgs(argv) {
     strict: false,
     reminderOnly: false,
     handoff: false,
+    exportHtml: false,
+    noHtml: false,
+    htmlOut: "",
+    watch: false,
     area: "",
     ids: [],
   };
@@ -484,6 +612,8 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg === "--path" && argv[i + 1]) {
       args.path = path.resolve(argv[++i]);
+    } else if (arg === "--html-out" && argv[i + 1]) {
+      args.htmlOut = path.resolve(argv[++i]);
     } else if (arg === "--json") {
       args.json = true;
     } else if (arg === "--strict") {
@@ -492,6 +622,12 @@ function parseArgs(argv) {
       args.reminderOnly = true;
     } else if (arg === "--handoff") {
       args.handoff = true;
+    } else if (arg === "--export-html") {
+      args.exportHtml = true;
+    } else if (arg === "--no-html") {
+      args.noHtml = true;
+    } else if (arg === "--watch") {
+      args.watch = true;
     } else if (arg === "--area" && argv[i + 1]) {
       args.area = argv[++i];
     } else if (arg === "--ids" && argv[i + 1]) {
@@ -501,19 +637,62 @@ function parseArgs(argv) {
   return args;
 }
 
+function runWatch(args) {
+  const ledgerDir = path.dirname(args.path);
+  const ledgerName = path.basename(args.path);
+  const syncOnce = (reason) => {
+    try {
+      const markdown = fs.readFileSync(args.path, "utf8");
+      const result = auditLedgerMarkdown(markdown);
+      const outPath = writeHtmlPreview(result, args.path, args.htmlOut);
+      const ts = new Date().toLocaleTimeString("zh-CN", { hour12: false });
+      console.log(
+        `[${ts}] (${reason}) 已同步 → ${outPath}（规则 ${result.section2RuleCount} / 语音 ${result.section3MappingCount} / 告警 ${result.ok ? 0 : "有"}）`
+      );
+    } catch (err) {
+      console.error(`[WATCH_ERR] ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
+
+  syncOnce("启动");
+  console.log(`正在监听 ${args.path}（按 Ctrl+C 退出）...`);
+  let timer = null;
+  fs.watch(ledgerDir, (eventType, filename) => {
+    if (filename && filename.toString() !== ledgerName) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => syncOnce(eventType || "变更"), 300);
+  });
+}
+
 export function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
   if (!fs.existsSync(args.path)) {
     console.error(`[AUDIT_SKIP] 未找到总账文件：${args.path}`);
     return 0;
   }
+
+  if (args.watch) {
+    runWatch(args);
+    return 0;
+  }
+
   const markdown = fs.readFileSync(args.path, "utf8");
   const result = auditLedgerMarkdown(markdown);
+
+  const isReadOnlyFlag = args.reminderOnly || args.handoff || args.json;
+  const shouldWriteHtml = !args.noHtml && (args.exportHtml || !isReadOnlyFlag);
+  let htmlPath = "";
+  if (shouldWriteHtml) {
+    htmlPath = writeHtmlPreview(result, args.path, args.htmlOut);
+  }
 
   if (args.json) {
     const output = {
       section2RuleCount: result.section2RuleCount,
       section3MappingCount: result.section3MappingCount,
+      nodesCount: result.nodes.length,
+      variablesCount: result.variables.length,
+      areas: result.areas,
       duplicateRuleIds: result.duplicateRuleIds,
       duplicateEventIds: result.duplicateEventIds,
       duplicatePendingIds: result.duplicatePendingIds,
@@ -522,6 +701,7 @@ export function main(argv = process.argv.slice(2)) {
       appDriftWarnings: result.appDriftWarnings,
       pending: result.pending,
       ok: result.ok,
+      htmlPath: htmlPath || null,
       reminderMarkdown: formatFriendlyReminder(result),
     };
     if (args.handoff) {
@@ -535,6 +715,9 @@ export function main(argv = process.argv.slice(2)) {
     if (reminder) console.log(reminder);
   } else {
     console.log(formatTextReport(result));
+    if (htmlPath) {
+      console.log(`可视化总账已同步：${htmlPath}`);
+    }
   }
 
   if (args.strict && !result.ok) {

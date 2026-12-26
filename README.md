@@ -59,6 +59,7 @@
 - **3.3 · Chrome MV3 双世界 `< 50 ms` 免 `F5` 画布同步**：通过 [extension/](./extension/) 与本地 `127.0.0.1:3790/canvas/*` 长轮询桥接，写完瞬间直接跳出整齐画布（零弹窗、零抢焦点）。
 - **3.4 · Mesh 2.0 防漏灯与防误触实战 Skill**：内置 `mijia-geek-studio` 技能库，固化全屋蓝牙 Mesh 2.0「灯组 + 独立单灯」全覆盖防漏灯、中控屏单屏语音防串台与新建草稿防误触规范。
 - **3.5 · 跨平台纯 Node 零 Python 依赖自举**：[scripts/setup.mjs](./scripts/setup.mjs) 支持 Windows / macOS / Linux，自动完成扩展渲染、常驻 MCP 服务注册与全屋设备台账导出。
+- **3.6 · 总账代码化审计、确定性交接与离线可视化同步**：[scripts/audit-ledger.mjs](./scripts/audit-ledger.mjs) 与 [scripts/render-ledger-html.mjs](./scripts/render-ledger-html.mjs) 零依赖校验双表状态一致性、重复 ID、生成手机 App 交接清单与高可读性待确认提醒，并自动同步导出纯离线单文件 `data/ledger-preview.html`（支持全部区域 / 分区显示、表格 / 卡片与亮 / 暗双主题切换）。
 
 ![FIG. 05 — 双通道系统架构](./docs/assets/arch-dual-channel.svg)
 
@@ -97,6 +98,18 @@
    - 在 Chrome 打开 `chrome://extensions`，开启右上角「开发者模式」→ 点击「加载未打包的扩展程序」选择本仓库 `extension` 目录；
    - 在 Chrome 打开 `http://<你的中枢网关IP>` 登录米家自动化极客版；
    - AI 首次操作提示鉴权时，输入「米家 App → 中枢网关 → 右上角 `···` → 自动化极客版」的 6 位一次性登录码完成连接（可选运行 `npm run export-ledger` 导出全屋设备台账）。
+
+### C. 日常总账审计与可视化同步
+
+| 命令 | 说明 |
+| :--- | :--- |
+| `npm run audit:ledger` | 审计 `data/00_自动化总账.md`（双表状态、App 漂移、重复 ID），并**自动同步生成** `data/ledger-preview.html`（加 `-- --strict` 严格报错，加 `-- --no-html` 跳过导出） |
+| `npm run ledger:html` | 独立导出离线单文件可视化总账 `data/ledger-preview.html`（双击即开，无需启服务，已加入 `.gitignore`） |
+| `npm run ledger:watch` | 监听 `data/00_自动化总账.md` 变更（`300ms` 防抖），保存后自动重新生成 `data/ledger-preview.html` |
+| `npm run handoff:ledger` | 按总账确定性生成手机米家 App 交接清单（支持 `-- --area "<区域>"` 或 `-- --ids <id1,id2>`，自动覆盖语音 / 天气桥接 / 纯本地规则说明） |
+| `node scripts/audit-ledger.mjs --reminder-only` | 输出 `OPEN` 与 `DEFERRED`（以后再说）分区短表友好提醒 |
+
+> 提示：`data/ledger-preview.html` 内置 `全部区域 / 分区显示`、`表格 / 卡片`、`亮色 / 暗色` 切换、`/` 搜索快捷键及点击复制 ID；`App 手动控制名` 与 `极客版规则名` 并列展示且不含「差异」列。
 
 ---
 

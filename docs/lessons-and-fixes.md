@@ -114,3 +114,10 @@
   1. 扩展 `scripts/audit-ledger.mjs` 新增确定性 `--handoff` 生成器（支持 `--area` / `--ids` 及 `npm run handoff:ledger`）：直接从本地总账自动输出「手动控制表 + 中控屏训练表 + 单屏隔离核对项 + 云端天气桥接表 + 纯本地规则说明」；
   2. 新增重复 ID 检测（重复规则 ID / 重复虚拟事件 ID / 重复待确认编号），纳入 `--strict` 失败条件；
   3. 升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `1.8`，同步 `references/xiaoai-voice-and-scene-mapping.md`、`AGENTS.md`、`package.json` 与 `tests/audit-ledger.test.ts`（含 `--handoff` 与重复检测单测）。
+
+## 17. [2026-12-26] 本地总账离线可视化 HTML 与 MD 自动同步（零外部依赖）
+- **需求**：纯 Markdown 总账条目增多后扫读不便，需要一个与 `data/00_自动化总账.md` 严格同步的可视化网页，保留 `App 手动控制名` 与 `极客版规则名`（去掉 `差异` 列），同时支持「全部区域 / 分区显示」与亮/暗双主题。
+- **已落地的改进**：
+  1. 扩展 `scripts/audit-ledger.mjs` 全量解析第 1~6 节（节点、规则、语音映射、全局变量、变更流水、常见故障提示、待确认事项），默认运行自动同步导出 `data/ledger-preview.html`（`--reminder-only` / `--handoff` / `--json` 保持纯只读无副作用），并提供 `--export-html`、`--no-html`、`--html-out` 与 `--watch`（`npm run ledger:watch` 防抖监听）；
+  2. 新增 `scripts/render-ledger-html.mjs`（零外部依赖单文件 HTML 渲染器），对齐 Swiss/Monolith 视觉（亮色 `#f9f9f9/#ffffff/#000000`，暗色 `#131313/#1b1b1b/#e2e2e2`，`4px` 圆角、细线边框、零阴影），支持 `表格/卡片`、`混排/分区显示`、搜索 `/` 快捷键、点击复制 ID、一键复制待确认 Markdown 清单，并做严格 HTML 与 JSON 脚本边界转义防 XSS；
+  3. 将 `data/ledger-preview.html` 加入 `.gitignore`，升级 `SKILL.md` 至 `1.9`，同步 `AGENTS.md`、`package.json` 与 `tests/audit-ledger.test.ts`。

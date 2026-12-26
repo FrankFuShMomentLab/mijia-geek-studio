@@ -15,7 +15,9 @@
     "setup": "node scripts/setup.mjs",
     "export-ledger": "node scripts/setup.mjs --export-ledger",
     "audit:ledger": "node scripts/audit-ledger.mjs",
-    "handoff:ledger": "node scripts/audit-ledger.mjs --handoff"
+    "handoff:ledger": "node scripts/audit-ledger.mjs --handoff",
+    "ledger:html": "node scripts/audit-ledger.mjs --export-html",
+    "ledger:watch": "node scripts/audit-ledger.mjs --watch"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",

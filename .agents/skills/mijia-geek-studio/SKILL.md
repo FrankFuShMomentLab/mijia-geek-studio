@@ -3,7 +3,7 @@ name: mijia-geek-studio
 description: 米家自动化极客版全流程智能编排指南。当创建、修改、排错或查看米家极客版规则，批量配置房间灯光、传感器或中控屏联动，管理规则/全局变量，或通过 Chrome MV3 扩展同步画布时使用。
 metadata:
   author: mijia-geek-studio
-  version: "1.8"
+  version: "1.9"
 ---
 
 # Mijia Geek Studio 标准作业程序（SOP）
@@ -79,7 +79,7 @@ metadata:
 
 ### 7. 总账同步、代码化审计与错题自愈闭环
 1. 每次建/改/启停规则或调整 App 侧手动控制/语音口令后，**必须同步更新外部全屋活台账** `<REPO_ROOT>/data/00_自动化总账.md`（含语音口令 ↔ 手动控制 ↔ 虚拟事件 ↔ 极客版规则对照表，以及待确认事项专节）；
-2. **总账代码化审计（硬规定）**：每次更新 `data/00_自动化总账.md` 后，**必须执行 `npm run audit:ledger`**（或 `--strict` / `--json` / `--reminder-only` / `--handoff`），校验：① 第 2/3 节启停状态 100% 一致且「网关规则状态 / App 配套状态」分列无漂移；② 无重复规则 ID / 虚拟事件 ID / 待确认编号；③ 完整输出含 `OPEN` + `DEFERRED` 的高可读性开头友好提醒表格与确定性 App 交接清单；
+2. **总账代码化审计与 HTML 同步（硬规定）**：每次更新 `data/00_自动化总账.md` 后，**必须执行 `npm run audit:ledger`**（默认自动同步导出离线可视化页面 `data/ledger-preview.html`；亦可用 `--no-html` 跳过、`npm run ledger:html` 单独导出、`npm run ledger:watch` 监听保存实时重生成），校验：① 第 2/3 节启停状态 100% 一致且「网关规则状态 / App 配套状态」分列无漂移；② 无重复规则 ID / 虚拟事件 ID / 待确认编号；③ 完整输出含 `OPEN` + `DEFERRED` 的高可读性开头友好提醒表格与确定性 App 交接清单；
 3. 每次新发现平台边界、工具坑位或流程瑕疵，将根因写入 `<REPO_ROOT>/docs/lessons-and-fixes.md`，并把修复尽量代码化固化进源码、脚本、测试或本 Skill。
 
 ---
