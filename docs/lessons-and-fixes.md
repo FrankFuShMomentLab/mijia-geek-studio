@@ -104,6 +104,13 @@
   3. 仅靠文档口头约束难以防止总账第 2/3 节状态漂移及「极客版规则名 ↔ App 手动控制名」长期不一致（存在仅差连字符 `-` 或用词不同的情况）。
 - **根因**：缺乏可执行的自动化校验脚本，且 `SKILL.md` 未强制把 `OPEN` 与 `DEFERRED`（以后再说）全部放在每轮回复**开头**做友好提醒。
 - **已落地的改进（代码化）**：
-  1. 新增零依赖审计脚本 `scripts/audit-ledger.mjs`（注册 `npm run audit:ledger`），支持 `--json` / `--strict` / `--reminder-only`，自动完成：① 第 2/3 节规则 ID 与启停状态一致性审计；② 「App 手动控制名 ↔ 极客版规则名」一致性分级检测（`EXACT` / `HYPHEN_ONLY` / `DIFF`）；③ 从「待确认事项」专节提取全部 `OPEN` 与 `DEFERRED` 项并渲染为回复开头的友好提醒 Markdown 块；
+  1. 新增零依赖审计脚本 `scripts/audit-ledger.mjs`（注册 `npm run audit:ledger`），支持 `--json` / `--strict` / `--reminder-only`，自动完成：① 第 2/3 节规则 ID 与启停状态一致性审计（不做强制命名差异检查，命名按用户偏好维持现状）；② 从「待确认事项」专节提取全部 `OPEN` 与 `DEFERRED` 项并渲染为高可读性的分区表格开头友好提醒；
   2. 新增单元测试 `tests/audit-ledger.test.ts`（纳入 `npm test`）；
-  3. 升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `1.7`，同步 `references/xiaoai-voice-and-scene-mapping.md` 与 `AGENTS.md`：固化「`OPEN` + `DEFERRED` 全部每轮开头友好提醒」「拆开确认粒度」「规则名与 App 手动控制名一致」「收尾必跑 `npm run audit:ledger`」。
+  3. 升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `1.7`，同步 `references/xiaoai-voice-and-scene-mapping.md` 与 `AGENTS.md`：固化「`OPEN` + `DEFERRED` 全部每轮开头友好提醒」「拆开确认粒度」「收尾必跑 `npm run audit:ledger`」。
+
+## 16. [2026-12-26] 将交接清单与重复 ID 校验全部收口进脚本，减少 LLM 自由发挥偏差
+- **现场**：即便有了 Markdown 模板，依赖模型每次手动抄表生成 App 交接清单、逐条核对天气桥接和纯本地规则说明、或肉眼检查重复规则/事件/待确认编号，仍存在漏项和格式漂移风险。
+- **已落地的改进（代码化）**：
+  1. 扩展 `scripts/audit-ledger.mjs` 新增确定性 `--handoff` 生成器（支持 `--area` / `--ids` 及 `npm run handoff:ledger`）：直接从本地总账自动输出「手动控制表 + 中控屏训练表 + 单屏隔离核对项 + 云端天气桥接表 + 纯本地规则说明」；
+  2. 新增重复 ID 检测（重复规则 ID / 重复虚拟事件 ID / 重复待确认编号），纳入 `--strict` 失败条件；
+  3. 升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `1.8`，同步 `references/xiaoai-voice-and-scene-mapping.md`、`AGENTS.md`、`package.json` 与 `tests/audit-ledger.test.ts`（含 `--handoff` 与重复检测单测）。

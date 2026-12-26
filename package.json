@@ -14,7 +14,8 @@
     "mcp:http": "node dist/mcp/mcp/cli.js --http",
     "setup": "node scripts/setup.mjs",
     "export-ledger": "node scripts/setup.mjs --export-ledger",
-    "audit:ledger": "node scripts/audit-ledger.mjs"
+    "audit:ledger": "node scripts/audit-ledger.mjs",
+    "handoff:ledger": "node scripts/audit-ledger.mjs --handoff"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
