@@ -48,6 +48,18 @@
       <sub><code>FIG. 04</code> — 一句 Prompt 自动导出的纯黑白网格全屋设备与 MIoT Spec 台账（脱敏示例）</sub>
     </td>
   </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="./docs/assets/showcase-ledger-html-light.png" width="100%" alt="FIG. 05 — 同步可视化总账（亮白 Studio Minimalist）" />
+      <br />
+      <sub><code>FIG. 05</code> — 离线可视化总账（亮白模式）：同时展示 <code>App 手动控制名</code> 与 <code>极客版规则名</code>，支持全部区域 / 分区显示（脱敏示例）</sub>
+    </td>
+    <td width="50%" valign="top">
+      <img src="./docs/assets/showcase-ledger-html-dark.png" width="100%" alt="FIG. 06 — 同步可视化总账（暗黑 Monolith）" />
+      <br />
+      <sub><code>FIG. 06</code> — 离线可视化总账（暗黑模式）：全量规则筛选、状态微圆点、<code>0</code> 漂移审计徽标与零依赖单文件同步（脱敏示例）</sub>
+    </td>
+  </tr>
 </table>
 
 ---
@@ -61,12 +73,12 @@
 - **3.5 · 跨平台纯 Node 零 Python 依赖自举**：[scripts/setup.mjs](./scripts/setup.mjs) 支持 Windows / macOS / Linux，自动完成扩展渲染、常驻 MCP 服务注册与全屋设备台账导出。
 - **3.6 · 总账代码化审计、确定性交接与离线可视化同步**：[scripts/audit-ledger.mjs](./scripts/audit-ledger.mjs) 与 [scripts/render-ledger-html.mjs](./scripts/render-ledger-html.mjs) 零依赖校验双表状态一致性、重复 ID、生成手机 App 交接清单与高可读性待确认提醒，并自动同步导出纯离线单文件 `data/ledger-preview.html`（支持全部区域 / 分区显示、表格 / 卡片与亮 / 暗双主题切换）。
 
-![FIG. 05 — 双通道系统架构](./docs/assets/arch-dual-channel.svg)
+![FIG. 07 — 双通道系统架构](./docs/assets/arch-dual-channel.svg)
 
 <details>
-<summary><code>FIG. 06</code> — 展开查看：安全校验与 &lt; 50 ms 免 F5 画布同步时序图</summary>
+<summary><code>FIG. 08</code> — 展开查看：安全校验与 &lt; 50 ms 免 F5 画布同步时序图</summary>
 
-![FIG. 06 — 安全校验与免 F5 画布同步时序图](./docs/assets/seq-zero-refresh-flow.svg)
+![FIG. 08 — 安全校验与免 F5 画布同步时序图](./docs/assets/seq-zero-refresh-flow.svg)
 
 </details>
 
