@@ -3,7 +3,7 @@ name: mijia-geek-studio
 description: 米家自动化极客版全流程智能编排指南。当创建、修改、排错或查看米家极客版规则，批量配置房间灯光、传感器或中控屏联动，管理规则/全局变量，或通过 Chrome MV3 扩展同步画布时使用。
 metadata:
   author: mijia-geek-studio
-  version: "1.9"
+  version: "1.11"
 ---
 
 # Mijia Geek Studio 标准作业程序（SOP）
@@ -21,14 +21,15 @@ metadata:
 - **双端归属防呆**：当用户主动发来 6 位数字码时，先并行查 `mijia_status({ verify: true })` 与 `mijia_browser_canvas({ action: "status" })`——若 MCP 网关已在线而浏览器返回 `loggedIn: false`，**切勿调用 `mijia_auth` 消耗该登录码**，应提示用户直接将该码输入 Chrome 极客版网页登录框。
 
 ### 2. 查全屋台账、对照总表与 MIoT Spec
-1. **双源核查铁律（严禁凭记忆）**：用户查询或准备修改家里现有功能、某设备/房间联动、语音口令时，**不得凭记忆回答**，必须现场联合查询两份真实数据源：
-   - **网关实时态**：用 `mijia_query_rules` / `mijia_find_device_usage` 按设备/变量反查引用，结合 `mijia_get_graphs`、`mijia_get_graph({ format: "text" })`（以及查实际执行用 `mijia_get_log`）；
+1. **双源核查与台账优先铁律（严禁凭记忆，禁止冗余慢扫）**：用户查询、盘点或准备修改家里现有功能、某设备/房间联动、语音口令时，**先直接读取 `<REPO_ROOT>/data/00_自动化总账.md`** 掌握全貌，再按需联合查询网关实时态：
+   - **网关实时态**：用 `mijia_query_rules` / `mijia_find_device_usage` 按设备/变量反查引用，结合 `mijia_get_graphs`、`mijia_get_graph({ format: "text" })`（查实际执行用 `mijia_get_log`）；网关离线时先基于总账直出盘点并索取 6 位码，不在离线态反复扫 `backups/`；
    - **外部活对照表**：读取 `<REPO_ROOT>/data/00_自动化总账.md`（记录网关无法读出的 App 手动控制名、小爱训练全部说法与生效设备隔离关系），合表输出「触发来源 ↔ App 口令/手动控制 ↔ 实际下发动作 ↔ 启停状态」；
-2. 读取 `<REPO_ROOT>/data/home-profile.yaml` 获取房间设备 `did`、灯组归属与分时段预设；
+2. 读取 `<REPO_ROOT>/data/home-profile.yaml` 时**严禁全量转储 `lighting_caps.mode.values`**（防止 90KB+ 截断拖慢响应），只提取 `did / name / category / model / online` 紧凑字段；用户在手机 App 刚改设备名时网关名称缓存可能滞后，写规则始终以永久 `did` 为准；
 3. 调用 `mijia_get_device`（多设备优先 `detail: "summary"`，每批不超过 3~5 台防 40KB 截断）核对真实 `siid` / `piid` / `eiid` / `aiid`、权限与量程；
 4. **设备控制铁律**：
    - **全覆盖防漏灯 & Mesh 2.0 直发**：全屋均属 Mesh 2.0 时无需加 `300ms` 延时节点，单触发器直接并行扇出；做「某区域全开/全关灯」时，因网关不暴露 `group.*` 成员列表，必须同时覆盖该区域全部 `light_group` 与全部 `light` 独立灯具（`2/1` 开关为幂等赋值，严禁凭灯组名猜测跳过单灯）；
-   - **同名/相似名与「伪窗帘灯带」审计**：核对房间清单时逐条确认 `category` 与 `model`，重点标出名带 `窗帘` 但实为灯带的设备、未重命名灯具（如默认编号灯带）及同功能区易混双灯（如筒射灯 vs 灯带），防止误判设备类型或漏开主辅灯；
+   - **同名/相似名、「伪窗帘灯带」与单色温灯带审计**：核对房间清单时逐条确认 `category` 与 `model`，重点标出名带 `窗帘` 但实为灯带的设备、未重命名灯具及同功能区易混双灯；**带双色温驱动器（如 `KEKINY`/`DW` 灯带）实际可能下挂单色温物理灯带**，未确认支持真调色温前只下发 `2/1` 开关与 `2/2` 亮度、不下发 `2/3` 色温；
+   - **取消自动定时防误杀节律变量**：用户要求关闭某“日出/定时自动开灯”时，先核查该规则是否同时维护 `$*Daytime` 等全局昼夜分档变量——仅删除自动开灯分支，**禁止整条停用规则**；
    - **保留色彩记忆 & 防场景参数污染**：带 RGB/彩光记忆的灯带或灯具，默认开灯**仅下发 `2/1 = true`**；局部场景（如做饭/写作业/观影）若前序场景会调低亮度/色温，后续场景必须明确「保持现状」还是显式写入独立亮度/色温（或复用预设模块），避免继承上一场景的暗光；
    - **中控屏语音边界与单屏隔离**：`小米智能中控屏 (xiaomi.controller.oh4w)` 在极客版无语音关键词触发事件；需先在主中枢网关 (`<PRIMARY_GATEWAY_DID>`) 建 `4/e1` 虚拟事件规则（按 `<AREA>_<Intent>` 命名），再到中控屏「语音设置 → 训练计划 → 编辑训练」用 `+ 添加一种说法` 绑自然多口令、并通过 `生效设备: 自定义设备` 锁死单块屏；若为开放式挑空/近楼梯区域，须额外排查是否含玄关/过道动线灯及邻区误唤醒（详见 [xiaoai-voice-and-scene-mapping.md](references/xiaoai-voice-and-scene-mapping.md)）。
 
@@ -47,7 +48,7 @@ metadata:
 - 变量建改与作用域 `R<规则ID>`：[variables-lifecycle.md](references/variables-lifecycle.md)
 - 紧凑规则文本与 `rules.mjs` 同步：[rule-text-format.md](references/rule-text-format.md)
 - 完整节点 JSON 与 Spec 字段：[mijia-complete-reference.md](references/mijia-complete-reference.md)
-- 高频架构模式与通用反例：[index.md](references/index.md) / [lessons-learned.md](references/lessons-learned.md) / [home-lighting-and-safety.md](references/home-lighting-and-safety.md)
+- 高频架构模式、通用反例与无线三开/升降日夜帘/起夜起床/卫浴三态范式：[index.md](references/index.md) / [lessons-learned.md](references/lessons-learned.md) / [home-lighting-and-safety.md](references/home-lighting-and-safety.md)
 
 **写入工具选择与校验**：
 - **新建规则（默认首选紧凑 `text`）**：直接调用 `mijia_create_graph({ name, enable: false, text })`（支持 30~50+ 节点一轮完成文本解析、结构校验、真实设备能力校验、自动布局与快照落盘），创建后补跑 `mijia_validate_graph({ id })` 与 `mijia_validate_graph_capabilities({ id })` 确认 `errorCount == 0`；
@@ -69,7 +70,7 @@ metadata:
      - 纯本地无线开关 / 传感器 / 定时规则：自动输出「无需建手动控制/训练计划，仅需确认 App 按键模式前提 + 实体实测」。
    - **未闭环与暂缓事项每轮开头友好提醒（最高优先级硬门禁）**：
      - 凡未得到用户**明确确认闭环**的事项，一律统一登记进 `data/00_自动化总账.md` 的「**待确认事项（未确认每轮开头友好提醒）**」专节，不限类型——包括：① 手机 App 待办（手动控制 / 中控屏训练计划 / 天气自动化）；② 硬件实测与通道映射（如窗帘左右路与日/夜帘对应、无线开关多击实测）；③ 规则参数/边界待拍板；④ 总账差异待核；⑤ 用户暂缓（「以后再说」）事项。
-     - **无论是 `OPEN` 还是 `DEFERRED`（以后再说/暂缓），只要尚未真正确认完成或取消，每一轮对话回复的【开头】都必须以友好提醒区块弹出**（严禁藏进末尾或省略）；即使做了 `/compact` 或切换房间/开新会话，也须先运行 `node scripts/audit-ledger.mjs --reminder-only` 读取并贴在开头。
+     - **无论是 `OPEN` 还是 `DEFERRED`（以后再说/暂缓），只要尚未真正确认完成或取消，每一轮对话回复的【开头】都必须以友好提醒区块弹出**（严禁藏进末尾或省略）；**每一轮对话回复的【最底部】也必须固定附带 1 行代码生成的「快捷入口底栏」**（含可视化总账、全屋设备表、总账 MD、极客版画布链接，无需用户呼出）。即使做了 `/compact` 或切换房间/开新会话，也须先运行 `node scripts/audit-ledger.mjs --turn-chrome`（可一次拿齐开头提醒 + 末尾底栏，或单跑 `--reminder-only` / `--footer-only` / `npm run footer:ledger`）原样贴出。
      - 严禁脑补代确认（例如用户只说“手动控制做完了”，不得替其把“中控屏训练计划”一并标为已完成，须拆开保留待确认）。
 
 ### 6. Chrome 画布免刷新联动与服务重启守则
@@ -79,7 +80,7 @@ metadata:
 
 ### 7. 总账同步、代码化审计与错题自愈闭环
 1. 每次建/改/启停规则或调整 App 侧手动控制/语音口令后，**必须同步更新外部全屋活台账** `<REPO_ROOT>/data/00_自动化总账.md`（含语音口令 ↔ 手动控制 ↔ 虚拟事件 ↔ 极客版规则对照表，以及待确认事项专节）；
-2. **总账代码化审计与 HTML 同步（硬规定）**：每次更新 `data/00_自动化总账.md` 后，**必须执行 `npm run audit:ledger`**（默认自动同步导出离线可视化页面 `data/ledger-preview.html`；亦可用 `--no-html` 跳过、`npm run ledger:html` 单独导出、`npm run ledger:watch` 监听保存实时重生成），校验：① 第 2/3 节启停状态 100% 一致且「网关规则状态 / App 配套状态」分列无漂移；② 无重复规则 ID / 虚拟事件 ID / 待确认编号；③ 完整输出含 `OPEN` + `DEFERRED` 的高可读性开头友好提醒表格与确定性 App 交接清单；
+2. **总账代码化审计与 HTML 同步（硬规定）**：每次更新 `data/00_自动化总账.md` 后，**必须执行 `npm run audit:ledger`**（默认自动同步导出离线可视化页面 `data/ledger-preview.html` 并附带末尾底栏；亦可用 `--no-html` 跳过、`npm run ledger:html` 单独导出、`npm run ledger:watch` 监听保存实时重生成、`npm run footer:ledger` / `--turn-chrome` 获取每轮首尾固定区块），校验：① 第 2/3 节启停状态 100% 一致且「网关规则状态 / App 配套状态」分列无漂移；② 无重复规则 ID / 虚拟事件 ID / 待确认编号；③ 完整输出含 `OPEN` + `DEFERRED` 的高可读性开头友好提醒表格、确定性 App 交接清单与末尾快捷入口底栏；
 3. 每次新发现平台边界、工具坑位或流程瑕疵，将根因写入 `<REPO_ROOT>/docs/lessons-and-fixes.md`，并把修复尽量代码化固化进源码、脚本、测试或本 Skill。
 
 ---

@@ -31,6 +31,16 @@ async function loadAuditModule() {
       pending: { open: Array<{ id: string }>; deferred: Array<{ id: string }> };
     };
     formatFriendlyReminder: (result: unknown) => string;
+    formatQuickLinksFooter: (
+      result: unknown,
+      options?: {
+        ledgerPath?: string;
+        htmlOutPath?: string;
+        devicesHtmlPath?: string;
+        includeDevices?: boolean;
+        gatewayUrl?: string;
+      }
+    ) => string;
     formatHandoffChecklist: (
       result: unknown,
       options?: { area?: string; ids?: string[] }
@@ -49,7 +59,7 @@ const SAMPLE_OK_LEDGER = `
 
 | 区域 | 名称 | \`did\` | 型号 | 角色说明 |
 | :--- | :--- | :--- | :--- | :--- |
-| 客厅 | \`主中枢网关\` | \`900001\` | \`xiaomi.gateway.hub1\` | 主网关 |
+| 客厅 | \`主中枢网关\` | \`900001\` | \`xiaomi.gateway.hub1\` | 主网关（192.168.50.10） |
 | 客厅 | \`客厅中控\` | \`90001\` | \`xiaomi.controller.oh4w\` | 语音入口 |
 
 ## 二、 极客版自动化规则总账
@@ -201,7 +211,28 @@ describe("audit-ledger", () => {
     assert.deepEqual(result.duplicatePendingIds, ["Q-01"]);
   });
 
-  it("supports --strict, --reminder-only, --handoff, --export-html, --no-html, and --html-out CLI modes", () => {
+  it("formats deterministic single-line quick-links footer with dynamic file links and gateway IP", async () => {
+    const { auditLedgerMarkdown, formatQuickLinksFooter } = await loadAuditModule();
+    const result = auditLedgerMarkdown(SAMPLE_OK_LEDGER);
+    const footer = formatQuickLinksFooter(result, {
+      ledgerPath: "D:\\demo\\data\\00_自动化总账.md",
+      includeDevices: true,
+    });
+    assert.match(footer, /^---\n<sub>📌 \*\*快捷入口\*\*：/);
+    assert.match(footer, /\[可视化总账\]\(file:\/\/\/.*ledger-preview\.html\)/);
+    assert.match(footer, /\[全屋设备表\]\(file:\/\/\/.*devices-preview\.html\)/);
+    assert.match(footer, /\[总账源码 MD\]\(file:\/\/\/.*00_自动化总账\.md\)/);
+    assert.match(footer, /\[极客版画布\]\(http:\/\/192\.168\.50\.10\)/);
+
+    const minimalFooter = formatQuickLinksFooter(
+      { nodes: [] },
+      { ledgerPath: "D:\\demo\\data\\00_自动化总账.md", includeDevices: false, gatewayUrl: "" }
+    );
+    assert.doesNotMatch(minimalFooter, /全屋设备表/);
+    assert.doesNotMatch(minimalFooter, /极客版画布/);
+  });
+
+  it("supports --strict, --reminder-only, --footer-only, --turn-chrome, --handoff, --export-html, --no-html, and --html-out CLI modes", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "mijia-audit-"));
     try {
       const okFile = path.join(tmpDir, "ok.md");
@@ -211,13 +242,33 @@ describe("audit-ledger", () => {
       fs.writeFileSync(okFile, SAMPLE_OK_LEDGER, "utf8");
       fs.writeFileSync(driftFile, SAMPLE_DRIFT_LEDGER, "utf8");
 
-      // --reminder-only and --handoff stay side-effect-free (no HTML written)
+      // --reminder-only, --footer-only, --turn-chrome, --handoff stay side-effect-free (no HTML written)
       const reminderRun = spawnSync(
         process.execPath,
         [auditScriptPath, "--path", okFile, "--reminder-only"],
         { encoding: "utf8" }
       );
       assert.equal(reminderRun.status, 0);
+      assert.equal(fs.existsSync(defaultHtml), false);
+
+      const footerRun = spawnSync(
+        process.execPath,
+        [auditScriptPath, "--path", okFile, "--footer-only"],
+        { encoding: "utf8" }
+      );
+      assert.equal(footerRun.status, 0);
+      assert.match(footerRun.stdout, /快捷入口/);
+      assert.match(footerRun.stdout, /http:\/\/192\.168\.50\.10/);
+      assert.equal(fs.existsSync(defaultHtml), false);
+
+      const chromeRun = spawnSync(
+        process.execPath,
+        [auditScriptPath, "--path", okFile, "--turn-chrome"],
+        { encoding: "utf8" }
+      );
+      assert.equal(chromeRun.status, 0);
+      assert.match(chromeRun.stdout, /友好提醒 · 2 项未闭环/);
+      assert.match(chromeRun.stdout, /快捷入口/);
       assert.equal(fs.existsSync(defaultHtml), false);
 
       const handoffRun = spawnSync(
@@ -244,7 +295,7 @@ describe("audit-ledger", () => {
       assert.equal(okRun.status, 0);
       assert.equal(fs.existsSync(defaultHtml), true);
 
-      // --export-html --html-out writes custom path even with --json
+      // --export-html --html-out writes custom path even with --json and includes footerMarkdown
       const exportRun = spawnSync(
         process.execPath,
         [auditScriptPath, "--path", okFile, "--json", "--export-html", "--html-out", customHtml],
@@ -252,6 +303,8 @@ describe("audit-ledger", () => {
       );
       assert.equal(exportRun.status, 0);
       assert.equal(fs.existsSync(customHtml), true);
+      const parsedJson = JSON.parse(exportRun.stdout);
+      assert.match(parsedJson.footerMarkdown, /快捷入口/);
 
       // drift fails --strict
       const driftRun = spawnSync(

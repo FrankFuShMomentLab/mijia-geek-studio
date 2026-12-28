@@ -34,6 +34,6 @@
    - 若修改 `src/mcp/` 并重启常驻服务 `mijia-geek-studio-mcp`，会断开当前网关 `ECJPAKE` 会话——**重启前务必提前提醒用户**，重启后再索取新的 6 位登录码重连；同样不要让用户对已登录的 `http://<GATEWAY_IP>` 标签页盲刷 F5；
    - 写完同步更新总账 `data/00_自动化总账.md`；每次踩坑/报错须把根因转化为对源码/脚本/`SKILL.md` 的硬性修复并登记到 `docs/lessons-and-fixes.md`；
    - 启用含虚拟事件/App 桥接的规则后，必须运行 `node scripts/audit-ledger.mjs --handoff --area "<区域>"`（或 `--ids` / `npm run handoff:ledger`）原样输出确定性手机 App 交接清单（自动覆盖 `4.e1` 语音、`*_Weather_*` 天气桥接与纯本地规则说明），并保证总账第 2/3 节状态一致（拆清网关状态与 App 配套状态）；
-   - **待确认事项每轮开头友好提醒**：所有未确认闭环的事项（含 `OPEN` 与 `DEFERRED`/以后再说，覆盖 App 绑定/训练计划、硬件实测映射、参数待拍板、总账差异）均须写入 `data/00_自动化总账.md` 的「待确认事项」专节；每轮回复**开头**须运行 `node scripts/audit-ledger.mjs --reminder-only` 友好提醒，严禁脑补代确认，直至用户明确确认才销项。
+   - **每轮首尾固定组件（待确认开头提醒 + 快捷台账底栏）**：所有未确认闭环的事项（含 `OPEN` 与 `DEFERRED`/以后再说，覆盖 App 绑定/训练计划、硬件实测映射、参数待拍板、总账差异）均须写入 `data/00_自动化总账.md` 的「待确认事项」专节；**每一轮回复**无须用户呼出，均须运行 `node scripts/audit-ledger.mjs --turn-chrome`（或分别用 `--reminder-only` / `--footer-only` / `npm run footer:ledger`）：有未闭环项时在**开头**原样输出友好提醒，**每轮末尾固定原样附带 1 行快捷台账底栏**（含可视化总账、全屋设备表、总账 MD 与极客版画布链接），严禁脑补代确认，直至用户明确确认才销项。
    - **总账代码审计与可视化同步**：新建/更新总账后须运行 `npm run audit:ledger`（`scripts/audit-ledger.mjs`）校验第 2/3 节状态一致、双列无漂移且无重复 ID，并自动同步导出离线网页 `data/ledger-preview.html`（亦可用 `npm run ledger:html` / `npm run ledger:watch`）；命名差异不做强制检查，按实际命名维持现状。
 5. **隐私隔离**：`backups/`、`data/miot-specs/`、`data/home-profile.yaml`、`data/devices-preview.html`、`data/ledger-preview.html`、`data/00_自动化总账.md`、`extension/manifest.json`、`ref/` 均已加入 `.gitignore`，禁止提交到公开仓库。

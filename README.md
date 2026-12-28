@@ -113,7 +113,8 @@ node scripts/setup.mjs --gateway <你的中枢网关IP>
 | `npm run ledger:html` | 单独导出离线 HTML 总账 `data/ledger-preview.html`（双击打开，不用启服务） |
 | `npm run ledger:watch` | 监听 `data/00_自动化总账.md`，保存后自动重新导出 HTML |
 | `npm run handoff:ledger` | 输出手机米家 App 需要补做的操作清单（支持 `-- --area "<区域>"` 或 `-- --ids <id1,id2>`） |
-| `node scripts/audit-ledger.mjs --reminder-only` | 列出当前还未确认和暂时搁置的事项 |
+| `npm run footer:ledger` | 输出单行快捷台账底栏（动态生成可视化总账 / 全屋设备表 / 总账 MD / 极客版画布链接） |
+| `node scripts/audit-ledger.mjs --turn-chrome` | 一次输出本轮开头待确认提醒 + 末尾快捷台账底栏（纯只读无副作用；也支持 `--reminder-only`） |
 
 ---
 

@@ -121,3 +121,21 @@
   1. 扩展 `scripts/audit-ledger.mjs` 全量解析第 1~6 节（节点、规则、语音映射、全局变量、变更流水、常见故障提示、待确认事项），默认运行自动同步导出 `data/ledger-preview.html`（`--reminder-only` / `--handoff` / `--json` 保持纯只读无副作用），并提供 `--export-html`、`--no-html`、`--html-out` 与 `--watch`（`npm run ledger:watch` 防抖监听）；
   2. 新增 `scripts/render-ledger-html.mjs`（零外部依赖单文件 HTML 渲染器），对齐 Swiss/Monolith 视觉（亮色 `#f9f9f9/#ffffff/#000000`，暗色 `#131313/#1b1b1b/#e2e2e2`，`4px` 圆角、细线边框、零阴影），支持 `表格/卡片`、`混排/分区显示`、搜索 `/` 快捷键、点击复制 ID、一键复制待确认 Markdown 清单，并做严格 HTML 与 JSON 脚本边界转义防 XSS；
   3. 将 `data/ledger-preview.html` 加入 `.gitignore`，升级 `SKILL.md` 至 `1.9`，同步 `AGENTS.md`、`package.json` 与 `tests/audit-ledger.test.ts`。
+
+## 18. [2026-12-28] 每轮回复末尾自动附带代码化「快捷台账底栏」
+- **需求**：纯对话交互缺少随时点开的视觉锚点，希望无需用户手动呼出，每轮回复最底部都固定附带 1 行简洁的台账快捷链接（可视化总账 / 全屋设备表 / 总账 MD / 极客版画布）。
+- **已落地的改进（代码化、零硬编码私密路径/IP）**：
+  1. 扩展 `scripts/audit-ledger.mjs` 新增 `formatQuickLinksFooter()`（按总账路径动态生成 `file:///` 链接，自动探测 `devices-preview.html` 存在性，并从 `GATEWAY_URL` 或总账第 1 节主中枢网关说明动态提取局域网地址，不向仓库硬编码任何个人路径或 IP）；
+  2. 新增纯只读无副作用 CLI 参数 `--footer-only`（`npm run footer:ledger`）与 `--turn-chrome`（一次取齐每轮开头待确认提醒 + 末尾快捷底栏），`--json` 输出同步返回 `footerMarkdown`；
+  3. 在 `tests/audit-ledger.test.ts` 补全底栏生成与 `--footer-only` / `--turn-chrome` 单元测试，升级 `SKILL.md` 并同步写入 `AGENTS.md` 硬规范。
+
+## 19. [2026-12-28] 盘点提速、单色温灯带护栏、升降帘极速四拍循环与节律防误停
+- **现场与实证**：
+  1. 网关未连接态盘点全屋自动化时，脚本直接展开 `data/home-profile.yaml`（含大量 `lighting_caps.mode.values` 枚举）触发 90KB+ 截断并反复扫 `backups/`，导致首轮响应偏慢；
+  2. 无线三开（`xiaomi.switch.2wpro3` / `2w3`）实测仅支持 `Click / Double Click / Long Press` 离散脉冲、**无松手（Release）事件**，且开启多击带来约 `0.35s` 单击等待延迟，用于升降日夜蜂巢帘时停位不够干脆；
+  3. 现场确认全屋多条灯带虽配双色温驱动器，但物理灯带为**单色温**，下发 `2/3` 色温无实际效果；此外手机 App 改名后网关 `getDevList` 设备名缓存滞后；
+  4. 公共卫生间升级为「短按开/关 + 任意键双击进退日间照明 + 长按全关」并要求关掉日出自动开底光时，原定时规则同时维护 `$*Daytime` 昼夜分档变量，若整条禁用会破坏深夜柔光。
+- **已落地的改进（脱敏写入 Skill，遵守渐进披露）**：
+  1. 升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `1.11`：固化「先直读总账、严禁全量转储 `home-profile.yaml`、`did` 优先防改名缓存滞后、单色温灯带禁盲写 `2/3` 色温、删定时开灯禁误停节律变量」等硬护栏；
+  2. 在 `.agents/skills/mijia-geek-studio/references/home-lighting-and-safety.md` 新增「二、已验证高频交互范式」，沉淀经真机验收跨房复用的三大模板：① 升降日夜蜂巢帘「方案 A 极速单键四拍循环 + 实时 `2/4`/`3/4` 状态监听」与起床 `67%/0%` 透光比例；② 卧室床头右键「分时起夜/起床 + 长按全关」；③ 公共卫生间三键「三态多击 + `signalOr` 汇合 + 节律安全裁剪」；
+  3. 在 `.agents/skills/mijia-geek-studio/references/lessons-learned.md` 追加单色温灯带与改名缓存避坑准则，并同步更新 `references/index.md` 索引描述。

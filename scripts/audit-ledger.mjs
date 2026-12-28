@@ -12,6 +12,8 @@
  *   node scripts/audit-ledger.mjs --json
  *   node scripts/audit-ledger.mjs --strict
  *   node scripts/audit-ledger.mjs --reminder-only
+ *   node scripts/audit-ledger.mjs --footer-only
+ *   node scripts/audit-ledger.mjs --turn-chrome
  *   node scripts/audit-ledger.mjs --handoff --area <区域>
  *   node scripts/audit-ledger.mjs --handoff --ids <id1,id2>
  *   node scripts/audit-ledger.mjs --export-html [--html-out <path>]
@@ -416,6 +418,48 @@ export function formatFriendlyReminder(result) {
   return lines.join("\n");
 }
 
+function toClickableFileHref(absPath) {
+  const normalized = path.resolve(absPath).replace(/\\/g, "/").replace(/ /g, "%20");
+  return normalized.startsWith("/") ? `file://${normalized}` : `file:///${normalized}`;
+}
+
+function detectGatewayUrl(result, explicitUrl) {
+  const raw = (explicitUrl || process.env.GATEWAY_URL || "").trim();
+  if (raw) return raw.replace(/\/+$/, "");
+  const nodes = result?.nodes || [];
+  const primary =
+    nodes.find((n) => /主中枢网关|主网关/.test(n.role || "")) ||
+    nodes.find((n) => /gateway/i.test(n.model || ""));
+  const ipMatch = (primary?.role || "").match(/\b(\d{1,3}(?:\.\d{1,3}){3})\b/);
+  return ipMatch ? `http://${ipMatch[1]}` : "";
+}
+
+export function formatQuickLinksFooter(result, options = {}) {
+  const ledgerPath = path.resolve(options.ledgerPath || DEFAULT_LEDGER_PATH);
+  const ledgerDir = path.dirname(ledgerPath);
+  const ledgerHtmlPath = path.resolve(options.htmlOutPath || defaultHtmlOutFor(ledgerPath));
+  const devicesHtmlPath = path.resolve(
+    options.devicesHtmlPath || path.join(ledgerDir, "devices-preview.html")
+  );
+  const includeDevices =
+    typeof options.includeDevices === "boolean"
+      ? options.includeDevices
+      : fs.existsSync(devicesHtmlPath);
+  const gatewayUrl = detectGatewayUrl(result, options.gatewayUrl);
+
+  const items = [];
+  items.push(`[可视化总账](${toClickableFileHref(ledgerHtmlPath)})`);
+  if (includeDevices) {
+    items.push(`[全屋设备表](${toClickableFileHref(devicesHtmlPath)})`);
+  }
+  items.push(`[总账源码 MD](${toClickableFileHref(ledgerPath)})`);
+  if (gatewayUrl) {
+    items.push(`[极客版画布](${gatewayUrl})`);
+  }
+
+  return `---\n<sub>📌 **快捷入口**：${items.join(" · ")}</sub>`;
+}
+
 function isAtomicModuleRule(rule) {
   return rule.name.startsWith("模块-") && rule.weatherEvents.length === 0;
 }
@@ -600,6 +644,8 @@ function parseArgs(argv) {
     json: false,
     strict: false,
     reminderOnly: false,
+    footerOnly: false,
+    turnChrome: false,
     handoff: false,
     exportHtml: false,
     noHtml: false,
@@ -620,6 +666,10 @@ function parseArgs(argv) {
       args.strict = true;
     } else if (arg === "--reminder-only") {
       args.reminderOnly = true;
+    } else if (arg === "--footer-only") {
+      args.footerOnly = true;
+    } else if (arg === "--turn-chrome") {
+      args.turnChrome = true;
     } else if (arg === "--handoff") {
       args.handoff = true;
     } else if (arg === "--export-html") {
@@ -679,12 +729,18 @@ export function main(argv = process.argv.slice(2)) {
   const markdown = fs.readFileSync(args.path, "utf8");
   const result = auditLedgerMarkdown(markdown);
 
-  const isReadOnlyFlag = args.reminderOnly || args.handoff || args.json;
+  const isReadOnlyFlag =
+    args.reminderOnly || args.footerOnly || args.turnChrome || args.handoff || args.json;
   const shouldWriteHtml = !args.noHtml && (args.exportHtml || !isReadOnlyFlag);
   let htmlPath = "";
   if (shouldWriteHtml) {
     htmlPath = writeHtmlPreview(result, args.path, args.htmlOut);
   }
+
+  const footerMarkdown = formatQuickLinksFooter(result, {
+    ledgerPath: args.path,
+    htmlOutPath: args.htmlOut || undefined,
+  });
 
   if (args.json) {
     const output = {
@@ -703,6 +759,7 @@ export function main(argv = process.argv.slice(2)) {
       ok: result.ok,
       htmlPath: htmlPath || null,
       reminderMarkdown: formatFriendlyReminder(result),
+      footerMarkdown,
     };
     if (args.handoff) {
       output.handoffMarkdown = formatHandoffChecklist(result, { area: args.area, ids: args.ids });
@@ -710,6 +767,15 @@ export function main(argv = process.argv.slice(2)) {
     console.log(JSON.stringify(output, null, 2));
   } else if (args.handoff) {
     console.log(formatHandoffChecklist(result, { area: args.area, ids: args.ids }));
+  } else if (args.footerOnly) {
+    console.log(footerMarkdown);
+  } else if (args.turnChrome) {
+    const reminder = formatFriendlyReminder(result);
+    if (reminder) {
+      console.log(reminder);
+      console.log("");
+    }
+    console.log(footerMarkdown);
   } else if (args.reminderOnly) {
     const reminder = formatFriendlyReminder(result);
     if (reminder) console.log(reminder);
@@ -718,6 +784,8 @@ export function main(argv = process.argv.slice(2)) {
     if (htmlPath) {
       console.log(`可视化总账已同步：${htmlPath}`);
     }
+    console.log("");
+    console.log(footerMarkdown);
   }
 
   if (args.strict && !result.ok) {
