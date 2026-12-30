@@ -139,3 +139,14 @@
   1. 升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `1.11`：固化「先直读总账、严禁全量转储 `home-profile.yaml`、`did` 优先防改名缓存滞后、单色温灯带禁盲写 `2/3` 色温、删定时开灯禁误停节律变量」等硬护栏；
   2. 在 `.agents/skills/mijia-geek-studio/references/home-lighting-and-safety.md` 新增「二、已验证高频交互范式」，沉淀经真机验收跨房复用的三大模板：① 升降日夜蜂巢帘「方案 A 极速单键四拍循环 + 实时 `2/4`/`3/4` 状态监听」与起床 `67%/0%` 透光比例；② 卧室床头右键「分时起夜/起床 + 长按全关」；③ 公共卫生间三键「三态多击 + `signalOr` 汇合 + 节律安全裁剪」；
   3. 在 `.agents/skills/mijia-geek-studio/references/lessons-learned.md` 追加单色温灯带与改名缓存避坑准则，并同步更新 `references/index.md` 索引描述。
+
+## 20. [2026-12-30] 修正双色温驱动单路分流机理、杜亚卷帘枚举反差、`$R.bri` 调光模板与 URN 刷新
+- **现场与实证**：
+  1. 现场核实双色温驱动器下挂单色温物理灯带时，灯珠仅接在冷白（`CW / 6500K`）单路，色温滑块本质上参与功率分流（`100% + 6500K` 才是物理最亮，压低色温会分流至空载通道变暗），推翻了第 19 条中“下发色温无视觉变化”的旧假设；
+  2. 为杜亚智能卷帘控制器 WF（`dooya.motor.dc1545`）部署方案 A 极速单键四拍循环时，实查 Spec 发现其控制 `2/1` 为 `0关/1停/2开`、状态在 `2/2`，与双电机日夜蜂巢帘（`2/1` `0停/1开/2关`、状态 `2/4`）枚举顺序完全不同；
+  3. 对多灯分时调光（起夜 50% / 日间显式回 100%）采用本规则变量 `$R.bri` + `signalOr` 汇入单套 `on -> set 2/2=$R.bri` 扇出，节点数减半且后期调参只改 1 处；
+  4. 用 `mijia_patch_graph` 修改旧规则时因灯带固件升级触发旧节点 URN 失配报错，改用 `mijia_put_graph_text` 整文重写后按实时设备表自动刷新全部 URN 并一次过检；
+  5. 新增本地楼层与空间分区配置文件 `data/spatial-zones.yaml`（纳入 `.gitignore`）解决跨会话重复口述楼层/公共区/排除设备问题。
+- **已落地的改进（全脱敏写入规则与 Skill）**：
+  1. 更新 `AGENTS.md`：将 `data/spatial-zones.yaml` 纳入台账优先查阅与 `.gitignore` 隐私隔离清单；
+  2. 升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `1.12`，同步修正 `references/home-lighting-and-safety.md` 与 `references/lessons-learned.md`：更正双色温驱动单路分流机理、补充杜亚 WF vs 日夜帘方案 A 枚举对照、新增 `$R.bri + signalOr` 分时调光防重复模板，以及 `mijia_put_graph_text` 刷新旧 URN 排障方案。

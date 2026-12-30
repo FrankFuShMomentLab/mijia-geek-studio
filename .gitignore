@@ -6,6 +6,7 @@ data/home-profile.yaml
 data/devices-preview.html
 data/ledger-preview.html
 data/00_自动化总账.md
+data/spatial-zones.yaml
 *.env
 .env
 *.tar.gz
