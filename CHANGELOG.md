@@ -4,6 +4,36 @@
 
 ---
 
+## [v1.2.0] - 2027-01-02（Skill `v1.13`）
+
+### 核心引擎与 MCP 契约升级
+- **新建规则原子停用与布局直出（`src/core/tools/graph.ts`、`src/mcp/tools/graph.ts`）**
+  - `createGraph(enable=false)` 在 `setGraph` 后、`captureRuleSnapshot` 前一律原子补调 `changeGraphConfig(enable=false)`（覆盖新建与幂等重试路径），彻底消除小米网关 `setGraph` 自动启用新规则的安全竞态窗口，不再产生 `v1/v2` 冗余快照。
+  - `mijia_create_graph` 与 `mijia_graph_draft_commit` 直接在返回体中透传 `enable` 与精简 `layout` 摘要，免去创建后额外的 `mijia_get_graphs` + `mijia_toggle_graph` + `mijia_check_layout` 多次 RPC 往返。
+  - 同步对齐 `mijia_create_graph` 与 `mijia_validate_graph_capabilities` 的 MCP 工具描述，消除 Schema 与 Skill 指令冲突。
+
+### 跨平台开箱与双审计门禁
+- **一键向导与纯 Node 台账契约统一（`scripts/setup.mjs`、`examples/*`）**
+  - `callMcpTool` 改用标准 MCP `structuredContent` + `response_format: "json"`，修复默认 Markdown 响应切片解析崩溃；同步统一 `home-profile.yaml` Schema（补齐 `light_groups:`、`cloud_bridge_speakers:`、`category`、`model`、`online`）与 `renderLedgerHtml` 的 `modelName` 回退显示。
+  - Antigravity 客户端挂载改为自动生成工作区隔离插件 `.agents/plugins/mijia-mcp/{plugin.json,mcp_config.json}`，且在工作区已含 `.agents/skills/mijia-geek-studio` 时跳过全局散装 Skill 复制，保持全局上下文零污染。
+  - 重写 `examples/automation-ledger.example.md` 为 6 节标准结构，开箱即可通过 `npm run audit:ledger`。
+  - 清理零调用遗留文件 `scripts/browser-bridge.py`，将 `AGENTS.md` 台账导出入口统一至 `npm run export-ledger`。
+- **总账与 Skill 双审计门禁加固（`scripts/audit-ledger.mjs`、`scripts/audit-skills.mjs`）**
+  - `audit-ledger.mjs` 拦截缺失 `## 二、` 核心规则章节或解析出 `0` 条有效规则的假绿灯。
+  - 新增 `scripts/audit-skills.mjs`（`npm run audit:skills` / `npm run clean:skills`）：支持工作区 Skill 嵌套重复检查、全局散装 Skill 打包/无损恢复，以及递归扫描 `references/**/*.md` 相对链接、`references/index.md` 索引覆盖率与仓库文件路径有效性。
+
+### Skill 渐进披露瘦身与全量脱敏
+- **升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `v1.13`**
+  - 体积由 `15,961 B` 压缩至 `9,782 B`（`-38.7%`），去重 `--turn-chrome` 重复指令，补齐 `51 KB` 完整节点参考大表的按需检索护栏，修正 `mijia_status` 与 `mijia_get_graph` 返回字段描述，并保留全部真机硬件护栏下沉至 `references/home-lighting-and-safety.md`。
+  - 彻底清理 `references/room-batch-lighting-template.md`、`references/xiaoai-voice-and-scene-mapping.md`、`references/gateway-firmware.md` 与 `references/rule-text-format.md` 中的私宅户型/屏幕残留、死路径与上游仓库旧称，并补齐 `references/index.md` 全索引。
+
+### 测试与工程记录
+- TypeScript 单元测试扩展至 **275 / 275** 全绿（含 `tests/audit-skills.test.ts` 与 `createGraph` 原子停用/布局单测）。
+- 新增全链路红绿灯评估测试套件 `tests/test_mijia_geek_studio_skill.py`（**16 / 16** 全绿，覆盖 4 项基线 + 12 项跨层行为/契约/脱敏护栏）。
+- 更新 `docs/lessons-and-fixes.md` 第 21 条工程复盘记录。
+
+---
+
 ## [v1.1.0] - 2026-12-28（Skill `v1.11`）
 
 ### 新增功能

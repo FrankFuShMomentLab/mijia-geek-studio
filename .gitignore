@@ -15,6 +15,7 @@ extension/manifest.json
 __pycache__/
 *.pyc
 .archify/
+.agents/plugins/
 design-demos/
 video-project/
 docs/OPEN_SOURCE_PLAN.md

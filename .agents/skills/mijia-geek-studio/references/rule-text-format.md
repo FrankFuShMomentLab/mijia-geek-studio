@@ -135,7 +135,7 @@ var $R.at number 0 "清空时间"
 
 ## 规则文件同步（仅限仓库克隆 + HTTP 模式）
 
-本节只适用于克隆了 oh-my-sage 仓库、且 MCP 服务以 HTTP 模式运行的情况：`scripts/rules.mjs` 不在 npm 包和 Skill 里，stdio 模式也没有可供脚本调用的 HTTP 地址。
+本节只适用于克隆了本仓库（`mijia-geek-studio`）、且 MCP 服务以 HTTP 模式运行的情况：`scripts/rules.mjs` 不在独立 Skill 目录里，stdio 模式也没有可供脚本调用的 HTTP 地址。
 
 MCP 服务可能运行在其他机器上，读不到本机文件，所以同步脚本在本机运行，通过 HTTP 调用 MCP：
 

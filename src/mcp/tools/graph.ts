@@ -83,19 +83,21 @@ const ValidationOutput = z.object({
 
 // A no-op patch returns just graphId and message. An oversized write also omits
 // the body but retains a small receipt instead of suggesting the write failed.
+const LayoutSummarySchema = z.object({
+  overlaps: z.array(z.array(z.string())), possibleOverlaps: z.number(), edgesThroughCards: z.number(),
+  crossings: z.number(), regions: z.number(), savedPositionsVerified: z.boolean().optional(), note: z.string(),
+});
 const ChangeOutput = WriteReceiptSchema.extend({
   graphId: z.string().optional(), message: z.string(), hash: z.string().optional(), layoutHash: z.string().optional(),
   nodeCount: z.number().optional(), name: z.string().optional(), enable: z.boolean().optional(),
   added: z.array(z.string()).optional(), changed: z.array(z.string()).optional(), removed: z.array(z.string()).optional(),
   placed: z.array(z.string()).optional(), moved: z.array(z.string()).optional(), noteChanged: z.boolean().optional(),
   createdVariables: z.array(z.string()).optional(), warnings: z.array(z.string()).optional(), diff: z.string().optional(),
-  layout: z.object({
-    overlaps: z.array(z.array(z.string())), possibleOverlaps: z.number(), edgesThroughCards: z.number(),
-    crossings: z.number(), regions: z.number(), savedPositionsVerified: z.boolean().optional(), note: z.string(),
-  }).optional(),
+  layout: LayoutSummarySchema.optional(),
 });
 const CreatedOutput = WriteReceiptSchema.extend({
-  graphId: z.string(), message: z.string(), warnings: z.array(z.string()).optional(),
+  graphId: z.string(), enable: z.boolean().optional(), layout: LayoutSummarySchema.optional(),
+  message: z.string(), warnings: z.array(z.string()).optional(),
 });
 const DraftOutput = z.object({
   draftId: z.string(), status: z.enum(["building", "committing", "committed"]), name: z.string(), nodeCount: z.number(),
@@ -145,7 +147,7 @@ export function registerGraphTools(
     {
       title: "校验规则设备能力",
       outputSchema: ValidationOutput.extend({ inspectedDeviceCount: z.number(), inspectedUrnCount: z.number() }),
-      description: `根据真实 MIOT Spec 校验规则的 DID、URN、字段权限、类型、枚举值、数值范围以及变量引用。创建或更新设备节点前必须先通过本校验和 mijia_validate_graph。
+      description: `根据真实 MIOT Spec 校验规则的 DID、URN、字段权限、类型、枚举值、数值范围以及变量引用。mijia_create_graph / mijia_patch_graph / mijia_put_graph_text 写入前已内置同等校验，本工具仅用于未落库 JSON 预检或存量规则排障。
 
 二选一：
   - id: 校验网关中已保存的规则（服务端读取，无需上传整图）
@@ -506,7 +508,7 @@ export function registerGraphTools(
 
 优先传入紧凑文本 text（20~50 个节点的规则也可一轮创建并自动补全节点属性与布局）；若必须直接传入原始 nodes JSON 数组且超过 10 个节点，再使用 graph_draft 工具分块上传，避免在上下文中重复传输完整节点图。
 
-系统会自动进行节点布局和连接完整性校验。创建前可用 mijia_validate_graph / mijia_validate_graph_capabilities 预检（后者接受同样的 variables，用于校验 scope="rule" 的引用）。
+系统会自动执行结构校验、真实设备能力校验、变量校验、自动布局与停用草稿原子锁定（enable=false 时补调 changeGraphConfig），并直接返回 layout 摘要；mijia_validate_graph / mijia_validate_graph_capabilities 仅用于未落库 JSON 预检或存量排障。
 
 参数：
   - name (string): 规则名称
@@ -517,6 +519,8 @@ export function registerGraphTools(
 
 返回：
   - graphId: 创建的规则ID
+  - enable: 最终落库启用状态（enable=false 时已原子锁定停用）
+  - layout: 自动布局核验摘要（overlaps / edgesThroughCards / crossings / regions），正常无需再调用 mijia_check_layout
 
 错误处理：
   - "规则校验失败" - 节点连接不完整或不符合规范
@@ -553,7 +557,13 @@ export function registerGraphTools(
         const result = await createGraph(gatewayManager.gateway!, { name, nodes: createNodes!, variables: createVariables, enable });
         if (!result.success) return errorResult(new Error(result.error), "create_graph");
 
-        return writeResult({ graphId: result.data?.graphId, message: result.message, ...(result.data?.warnings ? { warnings: result.data.warnings } : {}) });
+        return writeResult({
+          graphId: result.data?.graphId,
+          enable: result.data?.enable,
+          ...(result.data?.layout ? { layout: result.data.layout } : {}),
+          message: result.message,
+          ...(result.data?.warnings ? { warnings: result.data.warnings } : {}),
+        });
       } catch (error) {
         return errorResult(error, "create_graph");
       }
@@ -681,7 +691,15 @@ export function registerGraphTools(
         } catch (error) {
           note = `规则已创建，但草稿状态未能更新: ${error instanceof Error ? error.message : String(error)}；请以本次返回的 graphId 为准，不要重复提交`;
         }
-        return writeResult({ graphId, nodeCount: summary?.nodeCount ?? commit.input!.nodes.length, message: result.message, ...warnings, ...(note ? { note } : {}) });
+        return writeResult({
+          graphId,
+          enable: result.data?.enable,
+          ...(result.data?.layout ? { layout: result.data.layout } : {}),
+          nodeCount: summary?.nodeCount ?? commit.input!.nodes.length,
+          message: result.message,
+          ...warnings,
+          ...(note ? { note } : {}),
+        });
       } catch (error) {
         return textResult(restoreDraftError(draftId, commitToken, error), undefined, true);
       }

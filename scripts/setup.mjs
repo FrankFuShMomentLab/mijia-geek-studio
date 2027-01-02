@@ -370,10 +370,13 @@ function getClientRegistry(home) {
   return {
     antigravity: {
       name: "Google Antigravity (Gemini)",
-      detectDir: path.join(home, ".gemini", "antigravity"),
-      mcpConfigPath: path.join(home, ".gemini", "antigravity", "mcp_config.json"),
+      detectDirs: [path.join(home, ".gemini", "antigravity"), path.join(home, ".gemini", "config")],
+      detectDir: path.join(home, ".gemini", "config"),
+      mcpConfigPath: path.join(REPO_ROOT, ".agents", "plugins", "mijia-mcp", "mcp_config.json"),
+      pluginMetaPath: path.join(REPO_ROOT, ".agents", "plugins", "mijia-mcp", "plugin.json"),
       skillTargetDir: path.join(home, ".gemini", "config", "skills", SKILL_NAME),
       format: "mcpServers-httpUrl",
+      workspacePlugin: true,
     },
     codex: {
       name: "OpenAI Codex",
@@ -466,7 +469,10 @@ function resolveTargetClients(requestedClients, registry) {
     return chosen;
   }
 
-  return SUPPORTED_CLIENTS.filter((id) => fs.existsSync(registry[id].detectDir));
+  return SUPPORTED_CLIENTS.filter((id) => {
+    const dirs = registry[id].detectDirs || [registry[id].detectDir];
+    return dirs.some((d) => fs.existsSync(d));
+  });
 }
 
 function mountClients(opts, dryRunOutDir) {
@@ -508,9 +514,30 @@ function mountClients(opts, dryRunOutDir) {
         return { ...obj, mcpServers };
       });
       writeUtf8(targetConfigPath, next);
+      if (client.workspacePlugin && client.pluginMetaPath) {
+        const targetMetaPath = opts.dryRun
+          ? path.join(dryRunOutDir, "clients", id, path.basename(client.pluginMetaPath))
+          : client.pluginMetaPath;
+        if (!fs.existsSync(targetMetaPath)) {
+          writeUtf8(
+            targetMetaPath,
+            JSON.stringify(
+              {
+                name: "mijia-mcp",
+                displayName: "Mijia Geek Studio MCP",
+                version: "1.0.0",
+                description: `Workspace-scoped MCP server for Mijia Geek Studio (${mcpUrl}).`,
+              },
+              null,
+              2
+            ) + "\n"
+          );
+        }
+      }
     }
 
-    if (fs.existsSync(skillSrc)) {
+    const workspaceScopedSkill = id === "antigravity" || id === "codex";
+    if (fs.existsSync(skillSrc) && !workspaceScopedSkill) {
       if (opts.dryRun) {
         console.log(`  [OK] (dry-run) 已生成 ${client.name} 配置 -> ${targetConfigPath}（Skill 源：${skillSrc}）`);
       } else {
@@ -518,7 +545,10 @@ function mountClients(opts, dryRunOutDir) {
         console.log(`  [OK] 已挂载 ${client.name}：MCP -> ${targetConfigPath}；Skill -> ${client.skillTargetDir}`);
       }
     } else {
-      console.log(`  [OK] ${opts.dryRun ? "(dry-run) " : ""}已写入 ${client.name} MCP 配置 -> ${targetConfigPath}`);
+      const note = fs.existsSync(skillSrc) && workspaceScopedSkill
+        ? "（复用工作区 .agents/skills/mijia-geek-studio，保持全局上下文零污染）"
+        : "";
+      console.log(`  [OK] ${opts.dryRun ? "(dry-run) " : ""}已写入 ${client.name} MCP 配置 -> ${targetConfigPath}${note}`);
     }
   }
 }
@@ -526,28 +556,36 @@ function mountClients(opts, dryRunOutDir) {
 // ==================== 4. 纯 Node 家庭台账与 HTML 看板导出（--export-ledger） ====================
 
 function classifyDevice(dev) {
+  const did = String(dev?.did || "");
   const name = String(dev?.name || "");
-  const model = String(dev?.model || "");
+  const model = String(dev?.model || dev?.modelName || "");
   const urn = String(dev?.urn || "");
-  const joined = `${name} ${model} ${urn}`.toLowerCase();
+  const joined = `${did} ${name} ${model} ${urn}`.toLowerCase();
 
-  if ((name.includes("灯组") || model.toLowerCase().includes("group") || joined.includes("lightgroup") || joined.includes("light-group")) &&
-      (urn.includes(":light:") || name.includes("灯") || joined.includes("light"))) {
+  if (did.startsWith("group.") ||
+      ((name.includes("灯组") || model.includes("灯组") || joined.includes("lightgroup") || joined.includes("light-group") || model.toLowerCase().includes("group")) &&
+       (urn.includes(":light:") || name.includes("灯") || model.includes("灯") || joined.includes("light")))) {
     return "light_group";
   }
   if (urn.includes(":device:light:") || urn.includes(":light:") ||
-      ["灯", "灯带", "射灯", "筒灯", "吸顶灯", "台灯", "吊灯", "壁灯", "落地灯", "氛围灯", "格栅灯"].some((k) => name.includes(k))) {
+      ["灯", "灯带", "射灯", "筒灯", "吸顶灯", "台灯", "吊灯", "壁灯", "落地灯", "氛围灯", "格栅灯"].some((k) => name.includes(k) || model.includes(k))) {
     return "light";
   }
-  if (urn.includes(":sensor") || model.toLowerCase().includes("sensor") ||
-      ["传感器", "人体", "人在", "门窗", "温湿度", "光照", "水浸", "烟雾", "燃气", "存在"].some((k) => name.includes(k))) {
+  if (urn.includes(":sensor") || joined.includes("sensor") ||
+      ["传感器", "人体", "人在", "门窗", "温湿度", "光照", "水浸", "烟雾", "燃气", "存在"].some((k) => name.includes(k) || model.includes(k))) {
     return "sensor";
   }
-  if (urn.includes(":switch:") || urn.includes(":remote-control:") || model.toLowerCase().includes("switch") ||
-      ["开关", "旋钮", "面板", "按键", "无线开关", "魔方"].some((k) => name.includes(k))) {
+  if (urn.includes(":switch:") || urn.includes(":remote-control:") || joined.includes("switch") ||
+      ["开关", "旋钮", "面板", "按键", "无线开关", "魔方"].some((k) => name.includes(k) || model.includes(k))) {
     return "switch";
   }
   return "other";
+}
+
+function isCloudBridgeSpeaker(dev) {
+  const joined = `${dev?.name || ""} ${dev?.model || ""} ${dev?.modelName || ""} ${dev?.urn || ""}`.toLowerCase();
+  return joined.includes(":speaker:") || joined.includes(":control-panel:") ||
+    ["音箱", "小爱", "中控", "智能屏"].some((k) => joined.includes(k));
 }
 
 function yamlStr(val) {
@@ -611,20 +649,29 @@ async function callMcpTool(mcpUrl, token, toolName, args) {
   if (payload.result?.isError) {
     throw new Error(`MCP ${toolName} 返回错误：${contentText}`);
   }
-  const jsonStart = contentText.indexOf("{");
-  return jsonStart >= 0 ? JSON.parse(contentText.slice(jsonStart)) : payload.result;
+  if (payload.result?.structuredContent) {
+    return payload.result.structuredContent;
+  }
+  return contentText ? JSON.parse(contentText) : payload.result;
 }
 
 function renderLedgerYaml(devices, gatewayUrl, mcpUrl) {
   const byRoom = new Map();
+  const lightGroups = [];
+  const cloudBridgeSpeakers = [];
   const counts = { light_group: 0, light: 0, sensor: 0, switch: 0, other: 0 };
 
   for (const dev of devices) {
     const room = dev.roomName || dev.room || "未分区";
-    const kind = classifyDevice(dev);
-    counts[kind] = (counts[kind] || 0) + 1;
+    const category = classifyDevice(dev);
+    const model = dev.model || dev.modelName || "";
+    const online = typeof dev.online === "boolean" ? dev.online : true;
+    counts[category] = (counts[category] || 0) + 1;
+    const enriched = { ...dev, room, category, model, online };
     if (!byRoom.has(room)) byRoom.set(room, []);
-    byRoom.get(room).push({ ...dev, kind });
+    byRoom.get(room).push(enriched);
+    if (category === "light_group") lightGroups.push(enriched);
+    if (isCloudBridgeSpeaker(dev)) cloudBridgeSpeakers.push(enriched);
   }
 
   const lines = [
@@ -639,17 +686,46 @@ function renderLedgerYaml(devices, gatewayUrl, mcpUrl) {
     `  lights: ${counts.light}`,
     `  sensors: ${counts.sensor}`,
     `  switches: ${counts.switch}`,
+    `  cloud_bridge_speakers: ${cloudBridgeSpeakers.length}`,
     `  others: ${counts.other}`,
-    "rooms:",
+    "",
+    "light_groups:",
   ];
 
+  if (lightGroups.length === 0) {
+    lines.push("  []");
+  } else {
+    for (const lg of lightGroups) {
+      lines.push(`  - did: ${yamlStr(lg.did)}`);
+      lines.push(`    name: ${yamlStr(lg.name || lg.did)}`);
+      lines.push(`    room: ${yamlStr(lg.room)}`);
+      lines.push(`    model: ${yamlStr(lg.model)}`);
+      lines.push(`    online: ${lg.online}`);
+    }
+  }
+
+  lines.push("", "cloud_bridge_speakers:");
+  if (cloudBridgeSpeakers.length === 0) {
+    lines.push("  []");
+  } else {
+    for (const sp of cloudBridgeSpeakers) {
+      lines.push(`  - did: ${yamlStr(sp.did)}`);
+      lines.push(`    name: ${yamlStr(sp.name || sp.did)}`);
+      lines.push(`    room: ${yamlStr(sp.room)}`);
+      lines.push(`    model: ${yamlStr(sp.model)}`);
+      lines.push(`    online: ${sp.online}`);
+    }
+  }
+
+  lines.push("", "rooms:");
   for (const [room, list] of byRoom.entries()) {
     lines.push(`  ${yamlStr(room)}:`);
     for (const item of list) {
-      lines.push(`    - name: ${yamlStr(item.name || item.did)}`);
-      lines.push(`      did: ${yamlStr(item.did)}`);
-      lines.push(`      kind: ${yamlStr(item.kind)}`);
-      if (item.model) lines.push(`      model: ${yamlStr(item.model)}`);
+      lines.push(`    - did: ${yamlStr(item.did)}`);
+      lines.push(`      name: ${yamlStr(item.name || item.did)}`);
+      lines.push(`      category: ${item.category}`);
+      lines.push(`      model: ${yamlStr(item.model)}`);
+      lines.push(`      online: ${item.online}`);
       if (item.urn) lines.push(`      urn: ${yamlStr(item.urn)}`);
     }
   }
@@ -689,7 +765,7 @@ function renderLedgerHtml(devices, generatedAt) {
     <span class="did">${escapeHtml(d.did)}</span>
   </div>
   <h3>${escapeHtml(d.name || d.did)}</h3>
-  <p class="meta">${escapeHtml(d.model || d.urn || "未知型号")}</p>
+  <p class="meta">${escapeHtml(d.model || d.modelName || d.urn || "未知型号")}</p>
 </article>`
         )
         .join("\n");
@@ -743,19 +819,20 @@ function renderLedgerHtml(devices, generatedAt) {
 
 async function exportLedger(opts, dryRunOutDir) {
   const mcpUrl = `http://127.0.0.1:${opts.port}/mcp`;
-  const dataDir = opts.dryRun ? path.join(dryRunOutDir, "data") : path.join(REPO_ROOT, "data");
+  const baseOut = opts.dryRun ? dryRunOutDir : (opts.outDir ? path.resolve(opts.outDir) : REPO_ROOT);
+  const dataDir = path.join(baseOut, "data");
   ensureDir(dataDir);
 
   let devices = [];
   if (opts.dryRun) {
     devices = [
-      { did: "group.1000000000000000001", name: "客厅主灯组", roomName: "客厅", model: "xiaomi.light.group", urn: "urn:miot-spec-v2:device:light:0000A001:xiaomi-group:1" },
-      { did: "1000000001", name: "客厅人在传感器", roomName: "客厅", model: "example.sensor.occupy", urn: "urn:miot-spec-v2:device:occupancy-sensor:0000A0BF:example:1" },
-      { did: "1000000002", name: "餐厨三键开关", roomName: "餐厨区", model: "example.switch.b3", urn: "urn:miot-spec-v2:device:switch:0000A003:example:1" },
+      { did: "group.1000000000000000001", name: "客厅主灯组", roomName: "客厅", model: "xiaomi.light.group", online: true, urn: "urn:miot-spec-v2:device:light:0000A001:xiaomi-group:1" },
+      { did: "1000000001", name: "客厅人在传感器", roomName: "客厅", model: "example.sensor.occupy", online: true, urn: "urn:miot-spec-v2:device:occupancy-sensor:0000A0BF:example:1" },
+      { did: "1000000002", name: "餐厨三键开关", roomName: "餐厨区", model: "example.switch.b3", online: true, urn: "urn:miot-spec-v2:device:switch:0000A003:example:1" },
     ];
   } else {
-    const res = await callMcpTool(mcpUrl, opts.token, "mijia_get_devices", {});
-    devices = Array.isArray(res) ? res : Array.isArray(res.devices) ? res.devices : [];
+    const res = await callMcpTool(mcpUrl, opts.token, "mijia_get_devices", { response_format: "json" });
+    devices = Array.isArray(res) ? res : Array.isArray(res?.devices) ? res.devices : [];
   }
 
   const now = new Date().toISOString();

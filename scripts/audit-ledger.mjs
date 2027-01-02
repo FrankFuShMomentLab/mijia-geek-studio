@@ -314,6 +314,19 @@ export function auditLedgerMarkdown(markdown) {
 
   const statusMismatches = [];
   const appDriftWarnings = [];
+  if (!s2Text.trim()) {
+    formatWarnings.push({
+      eventId: "-",
+      ruleId: "-",
+      message: "未找到「## 二、」极客版自动化规则总账章节（请参照 examples/automation-ledger.example.md 标准结构）",
+    });
+  } else if (rules.size === 0) {
+    formatWarnings.push({
+      eventId: "-",
+      ruleId: "-",
+      message: "「## 二、」极客版自动化规则总账章节未解析出任何有效规则行（请核对表头与 6 位以上规则 ID 列格式）",
+    });
+  }
 
   for (const row of mappings) {
     const rule = rules.get(row.ruleId);

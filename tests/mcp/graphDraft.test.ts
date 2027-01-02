@@ -202,6 +202,7 @@ test('mijia_graph_draft_commit：提交期间草稿被丢弃仍返回已创建�
                 drafts.delete(draftId);
                 return undefined;
             }
+            if (method === 'changeGraphConfig') return undefined;
             throw new Error(`意外的方法 ${method}`);
         },
     } as unknown as GatewayClient;

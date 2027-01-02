@@ -4,9 +4,10 @@
 
 | 需求 | 读取 |
 |---|---|
-| 按 `home-profile.yaml` 批量建房区开/关灯 & 防语音串台模板 | [room-batch-lighting-template.md](room-batch-lighting-template.md) |
+| 小爱中控屏训练计划、单屏语音防串台、App ↔ 极客版双源对照与交接清单 | [xiaoai-voice-and-scene-mapping.md](xiaoai-voice-and-scene-mapping.md) |
+| 按 `home-profile.yaml` 批量建房区开/关灯 & 模块化复用模板 | [room-batch-lighting-template.md](room-batch-lighting-template.md) |
 | 变量创建、作用域 `R<规则ID>`、改名与生命周期排错 | [variables-lifecycle.md](variables-lifecycle.md) |
-| 家庭灯光编排、无线开关多态/极速单键窗帘循环、床头分时起夜起床、画布同步与回滚 | [home-lighting-and-safety.md](home-lighting-and-safety.md) |
+| 家庭灯光编排、单色温驱动分流、无线开关多态/极速单键窗帘循环、床头分时起夜起床、画布同步与回滚 | [home-lighting-and-safety.md](home-lighting-and-safety.md) |
 | 节点字段、端口、完整 JSON 结构 | [mijia-complete-reference.md](mijia-complete-reference.md) |
 | 紧凑文本格式、宏、var 声明 | [rule-text-format.md](rule-text-format.md) |
 | 变量保存状态、局部/全局作用域、查询新鲜度、触发与状态时序、时间窗寄存器、人在与光照开灯 | [patterns/state-and-scope.md](patterns/state-and-scope.md) |

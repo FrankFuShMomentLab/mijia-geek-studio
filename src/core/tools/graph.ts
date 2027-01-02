@@ -110,7 +110,22 @@ export async function getGraph(gateway: GatewayClient, id: string): Promise<Tool
     }
 }
 
-export async function createGraph(gateway: GatewayClient, input: CreateGraphInput): Promise<ToolResponse<{ graphId: string; warnings?: string[] }>> {
+export async function createGraph(
+    gateway: GatewayClient,
+    input: CreateGraphInput
+): Promise<ToolResponse<{
+    graphId: string;
+    enable: boolean;
+    layout: {
+        overlaps: Array<[string, string]>;
+        possibleOverlaps: number;
+        edgesThroughCards: number;
+        crossings: number;
+        regions: number;
+        note: string;
+    };
+    warnings?: string[];
+}>> {
     let graphId = input.graphId || nextGraphId();
     let variableScope = `R${graphId}`;
     const variables = input.variables || [];
@@ -141,7 +156,16 @@ export async function createGraph(gateway: GatewayClient, input: CreateGraphInpu
         const normalized = normalizeMultiInputPorts(rawProcessedNodes);
         const processedNodes = normalized.nodes;
 
-        processedNodes.splice(0, processedNodes.length, ...arrangeNodes(processedNodes).nodes as typeof processedNodes);
+        const arranged = arrangeNodes(processedNodes);
+        processedNodes.splice(0, processedNodes.length, ...arranged.nodes as typeof processedNodes);
+        const layout = {
+            overlaps: arranged.report.overlaps.slice(0, 20),
+            possibleOverlaps: arranged.report.possibleOverlaps.length,
+            edgesThroughCards: arranged.report.edgesThroughCards.length,
+            crossings: arranged.report.crossings,
+            regions: arranged.report.regions.length,
+            note: '穿卡与交叉为估计值；保存会整条重写规则，规则可能重新加载，进行中的延时不保证延续',
+        };
 
         const graph = {
             id: graphId,
@@ -229,10 +253,22 @@ export async function createGraph(gateway: GatewayClient, input: CreateGraphInpu
 
         if (!resumedExisting) shellCreatedHere = true;
         await gateway.callApi('setGraph', graph, 10000);
+        // 网关 setGraph 对新建/重写规则可能默认置为启用，停用草稿一律原子补调 changeGraphConfig 消除误触发时间窗
+        if (!graph.cfg.enable) {
+            await gateway.callApi('changeGraphConfig', {
+                id: graphId,
+                enable: false,
+                userData: graph.cfg.userData,
+            }, 10000);
+        }
         invalidateGraph(gateway, graphId);
         await captureRuleSnapshot(gateway, graphId, 'created', graph);
 
-        return { success: true, data: { graphId, ...(warnings.length ? { warnings } : {}) }, message: `规则 "${input.name}" 创建成功` };
+        return {
+            success: true,
+            data: { graphId, enable: graph.cfg.enable, layout, ...(warnings.length ? { warnings } : {}) },
+            message: `规则 "${input.name}" 创建成功`,
+        };
     } catch (error) {
         const cleanupErrors: string[] = [];
         if (shellCreatedHere) {

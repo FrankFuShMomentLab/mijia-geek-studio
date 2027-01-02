@@ -1,6 +1,6 @@
 {
   "name": "mijia-geek-studio",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Self-hosted enhanced Mijia Automation Geek Edition engine, MCP server, browser bridge, and home lighting studio",
   "license": "LicenseRef-MITNC-1.0",
   "private": true,
@@ -18,7 +18,9 @@
     "handoff:ledger": "node scripts/audit-ledger.mjs --handoff",
     "footer:ledger": "node scripts/audit-ledger.mjs --footer-only",
     "ledger:html": "node scripts/audit-ledger.mjs --export-html",
-    "ledger:watch": "node scripts/audit-ledger.mjs --watch"
+    "ledger:watch": "node scripts/audit-ledger.mjs --watch",
+    "audit:skills": "node scripts/audit-skills.mjs",
+    "clean:skills": "node scripts/audit-skills.mjs --apply"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",

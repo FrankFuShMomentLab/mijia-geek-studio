@@ -16,7 +16,7 @@
    - **常驻 HTTP 模式（推荐，保持 6 位登录码长连接不掉线）**：Windows 下执行 `powershell -ExecutionPolicy Bypass -File scripts/install-service.ps1 -GatewayUrl 'http://<GATEWAY_IP>'`，并将 `http://127.0.0.1:3790/mcp` 写入目标客户端的 MCP 配置；
    - **stdio 模式**：将 `node <REPO_ROOT>/dist/mcp/mcp/cli.js` 与 `GATEWAY_URL=http://<GATEWAY_IP>` 写入目标客户端（Antigravity / Codex / Cursor / Windsurf / Hermes）的 MCP 配置。
 4. **配置 Chrome MV3 画布直连扩展**：将 `extension/manifest.template.json` 复制为 `extension/manifest.json`（已 `.gitignore`），把 `<GATEWAY_IP>` 替换为真实中枢网关 IP（Chrome Match Pattern 不支持末尾通配符，须写精确 IP 如 `http://192.168.1.100/*`），然后引导用户在 `chrome://extensions` 开启开发者模式并「加载未打包的扩展程序」选择 `<REPO_ROOT>/extension`。
-5. **首次鉴权与台账初始化**：调用 `mijia_status(verify=true)`；若返回 `[AUTH_REQUIRED]`，向用户索取「米家 App → 中枢网关 → 右上角 `···` → 自动化极客版」的 6 位一次性登录码完成 `mijia_auth`，随后可按需运行 `python scripts/export-dashboard.py` 生成本地私密台账 `data/home-profile.yaml` 与 `data/devices-preview.html`。
+5. **首次鉴权与台账初始化**：调用 `mijia_status(verify=true)`；若返回 `connected: false` 或 `responsive: false`，向用户索取「米家 App → 中枢网关 → 右上角 `···` → 自动化极客版」的 6 位一次性登录码完成 `mijia_auth`，随后运行 `npm run export-ledger` 生成本地私密台账 `data/home-profile.yaml` 与 `data/devices-preview.html`（若 `data/00_自动化总账.md` 尚不存在，从 `examples/automation-ledger.example.md` 复制初始化）。
 
 ---
 
@@ -29,8 +29,8 @@
    - 新建规则默认 `enable: false`（停用草稿态），核验画布连线后再启用；
    - 写/改/删规则均会自动在 `backups/` 生成增量快照（可用 `mijia_rollback_snapshot` 一键回滚）；
    - 多路事件汇入自动经 `signalOr` 归一化，确保规则在手机米家 App 里仍可继续编辑；
-   - 写完后调用 `mijia_check_layout`，若 Chrome 已打开极客版页面且加载了 `extension/` 扩展，则通过 `mijia_browser_canvas(action="focus_rule")` 走 `127.0.0.1:3790/canvas/*` 长轮询总线**免刷新**切换画布（零弹窗、零抢焦点、严禁整页 F5 刷新）；
-   - 新建规则后若需保持草稿态，须复核 `mijia_get_graphs` 并显式 `mijia_toggle_graph(enable=false)`（因网关 `setGraph` 默认可能置为启用）；
+   - 写完后直接核验工具返回体中的 `layout`（确认无卡片重叠与穿卡连线；仅在手工微调坐标预览时才单独调用 `mijia_check_layout`），若 Chrome 已打开极客版页面且加载了 `extension/` 扩展，则通过 `mijia_browser_canvas(action="focus_rule")` 走 `127.0.0.1:3790/canvas/*` 长轮询总线**免刷新**切换画布（零弹窗、零抢焦点、严禁整页 F5 刷新）；
+   - `mijia_create_graph(enable=false)` 现已在引擎层自动补调 `changeGraphConfig(enable=false)` 原子锁定草稿停用态（重启常驻服务加载最新编译产物前，若旧进程仍把新规则置为启用，再按需用 `mijia_toggle_graph(enable=false)` 兜底）；
    - 若修改 `src/mcp/` 并重启常驻服务 `mijia-geek-studio-mcp`，会断开当前网关 `ECJPAKE` 会话——**重启前务必提前提醒用户**，重启后再索取新的 6 位登录码重连；同样不要让用户对已登录的 `http://<GATEWAY_IP>` 标签页盲刷 F5；
    - 写完同步更新总账 `data/00_自动化总账.md`；每次踩坑/报错须把根因转化为对源码/脚本/`SKILL.md` 的硬性修复并登记到 `docs/lessons-and-fixes.md`；
    - 启用含虚拟事件/App 桥接的规则后，必须运行 `node scripts/audit-ledger.mjs --handoff --area "<区域>"`（或 `--ids` / `npm run handoff:ledger`）原样输出确定性手机 App 交接清单（自动覆盖 `4.e1` 语音、`*_Weather_*` 天气桥接与纯本地规则说明），并保证总账第 2/3 节状态一致（拆清网关状态与 App 配套状态）；

@@ -1,29 +1,27 @@
 # 按 `home-profile.yaml` 区域批量生成开/关灯规则模板
 
-> 适用场景：为 `客厅`、`主卧`、`工作室`、`次卧`、`一楼卧室`、`衣帽间`、`地下室` 等单区域快速批量创建「我来了开灯 / 我走了关灯」极客版自动化规则。
+> 适用场景：基于本地 `data/home-profile.yaml`（及可选 `data/spatial-zones.yaml`）中实际存在的任意房间，快速批量创建「我来了开灯 / 我走了关灯」极客版自动化规则。
 
 ---
 
-## 一、 全屋区域代码、主控屏与虚拟事件命名速查表
+## 一、 动态区域代码、主控屏提取与虚拟事件命名规范
 
-> 所有单屏语音触发统一汇聚到主中枢网关（`did: "<PRIMARY_GATEWAY_DID>"`）虚拟事件（`siid=4, eiid=1, piid=1 string`），防止多房间中控屏语音串台。
+> 所有单屏语音触发统一汇聚到主中枢网关（`did: "<PRIMARY_GATEWAY_DID>"`）虚拟事件（`siid=4, eiid=1, piid=1 string`），严禁写死固定户型，一律按目标家庭实时台账动态映射：
 
-| 区域代码 | `home-profile.yaml` 房间名 | 绑定中控屏（`cloud_bridge_speakers`） | 虚拟事件口令 ID | 建议规则名称 |
+1. **房间与单屏提取**：从 `data/home-profile.yaml` 的 `rooms` 读取目标房间名，从 `cloud_bridge_speakers` 匹配 `room == "<目标房间>"` 的中控屏（无独立中控屏的空间改绑本室无线开关或人在传感器）。
+2. **命名契约**：虚拟事件统一按 `<2~4位区域简码>_<动作意图>`（如 `<AREA>_Arrive_LightsOn` / `<AREA>_Leave_LightsOff`）命名并登记进 `data/00_自动化总账.md`。
+
+| 区域简码（示例） | `home-profile.yaml` 房间名 | 绑定入口（源自 `cloud_bridge_speakers` 或开关） | 虚拟事件口令 ID（示例） | 建议规则名称 |
 | :--- | :--- | :--- | :--- | :--- |
-| `B2` | `地下室` | `B2 智能屏` (`<panel_did_1>`) | `B2_Arrive_LightsOn` / `B2_Leave_LightsOff` | `地下室-我来了开灯` / `地下室-我走了关灯` |
-| `LR` | `客厅` | `1F 客厅中控屏` (`<panel_did_2>`) | `LR_Arrive_LightsOn` / `LR_Leave_LightsOff` | `客厅-我来了开灯` / `客厅-我走了关灯` |
-| `MB` | `主卧` | `主卧中控` (`<panel_did_3>`) | `MB_Arrive_LightsOn` / `MB_Leave_LightsOff` | `主卧-我来了开灯` / `主卧-我走了关灯` |
-| `WK` | `工作室` | `工作室中控屏` (`<panel_did_4>`) | `WK_Arrive_LightsOn` / `WK_Leave_LightsOff` | `工作室-我来了开灯` / `工作室-我走了关灯` |
-| `BR` | `次卧` | `次卧中控屏` (`<panel_did_5>`) | `BR_Arrive_LightsOn` / `BR_Leave_LightsOff` | `次卧-我来了开灯` / `次卧-我走了关灯` |
-| `EB` | `一楼卧室` | 按需关联邻近中控屏或按键/人在触发 | `EB_Arrive_LightsOn` / `EB_Leave_LightsOff` | `一楼卧室-我来了开灯` / `一楼卧室-我走了关灯` |
-| `CL` | `衣帽间` | 按需关联主卧中控或人在传感器 | `CL_Arrive_LightsOn` / `CL_Leave_LightsOff` | `衣帽间-我来了开灯` / `衣帽间-我走了关灯` |
+| `LR` | `客厅` | `客厅中控屏` (`<panel_did_lr>`) | `LR_Arrive_LightsOn` / `LR_Leave_LightsOff` | `客厅-我来了开灯` / `客厅-我走了关灯` |
+| `MB` | `主卧` | `主卧中控屏` (`<panel_did_mb>`) | `MB_Arrive_LightsOn` / `MB_Leave_LightsOff` | `主卧-我来了开灯` / `主卧-我走了关灯` |
 
 ---
 
 ## 二、 5 步标准生成流水线
 
 ### Step 1：从 `data/home-profile.yaml` 提取本区域设备清单
-1. 从 `light_groups` 筛选 `room == "<目标房间>"` 的全部 `group.*` 灯组（如客厅 `group.<example_id>` 示例灯组、衣帽间射灯组/橱柜组、卧室主灯组）。
+1. 从 `light_groups` 筛选 `room == "<目标房间>"` 的全部 `group.*` 灯组（如客厅 `group.<example_id>` 示例灯组、书房射灯组、卧室主灯组）。
 2. 从 `rooms.<目标房间>` 筛选 `category == "light"` 的全部独立灯具与灯带。**铁律（防漏灯）**：网关 `getDevList` 不暴露 `group.*` 内部成员列表，因此做「全开 / 全关某区域所有灯」规则时，**绝不凭名字猜测某个灯组已经覆盖了哪些单灯**！因为下发 `2/1=true/false` 属于幂等开/关赋值，**同时写入该区域全部 `light_group` 与全部 `light` 独立灯具可保证 100% 零遗漏**。
 3. **相似名、未改名与「伪窗帘」灯带核查**：逐条核对 `category` 与 `model`——例如带 `窗帘` 字样却属于 `light` 的灯带、未自定义别名的默认编号灯具，以及同工位两盏命名接近的灯（如筒射灯 vs 灯带），必须向用户逐一显式确认归属。
 4. 检查**彩光/RGB 灯带或保留记忆的灯具**：默认开灯**只写入电源开关 `2/1 = true`**，严禁擅自下发亮度/色温/颜色覆盖用户当前 RGB 状态（除非用户明确要求指定色温/亮度预设）。
@@ -41,13 +39,12 @@ l01   set <单灯1_did> 2/1 = true
 l02   set <单灯2_did> 2/1 = true
 ```
 
-- **一轮落库推荐方式**：即便是 20~40 节点的客厅/地下室/工作室批量灯控，也优先使用 **`mijia_create_graph({ name, enable: false, text })`** 传紧凑文本一轮完成校验、自动布局与快照落盘；仅当含大量无法简写的 `raw` JSON 节点导致单次负载过大时，才退回 `mijia_graph_draft_begin` → `mijia_graph_draft_append` → `mijia_graph_draft_commit`。
+- **一轮落库推荐方式**：即便是 20~40 节点的多灯区域批量灯控，也优先使用 **`mijia_create_graph({ name, enable: false, text })`** 传紧凑文本一轮完成校验、自动布局与快照落盘；仅当含大量无法简写的 `raw` JSON 节点导致单次负载过大时，才退回 `mijia_graph_draft_begin` → `mijia_graph_draft_append` → `mijia_graph_draft_commit`。
 
 ### Step 3：安全写入与状态核验
 1. 生成前先调用 `mijia_browser_canvas(action="status")` 确认 Chrome 无未保存冲突；
-2. 规则默认草稿态创建，写入完成后**立即调用 `mijia_get_graphs` 复核**，若网关 `setGraph` 默认置为 `[启用]`，显式补调 `mijia_toggle_graph(enable=false)`；
-3. 调用 `mijia_check_layout(id)` 确认 `overlapCount == 0`、`edgesThroughCardCount == 0`；
-4. 若浏览器已登录（`loggedIn: true`），调用 `mijia_browser_canvas(action="focus_rule", id, name)` 免 F5 切换预览，并核验 `actionResult.switched === true` 与 `nodeCount` 已渲染到位。
+2. 调用 `mijia_create_graph({ name, enable: false, text })` 创建停用草稿（引擎内部已原子执行 `changeGraphConfig(enable=false)` 并返回 `layout` 摘要），直接核验返回体 `enable === false`、`layout.overlaps` 为空且 `layout.edgesThroughCards === 0`（仅在手工传 `positions` 预览坐标时才单独调 `mijia_check_layout`）；
+3. 若浏览器已登录（`loggedIn: true`），调用 `mijia_browser_canvas(action="focus_rule", id, name)` 免 F5 切换预览，并核验 `actionResult.switched === true` 与 `nodeCount` 已渲染到位。
 
 ### Step 4：App 侧防串台 & 语音防误匹配指南
 1. 先在米家 App → 自动化 → `+` → `手动控制` 新建场景，调用主中枢网关发送对应区域虚拟事件（如 `LR_Arrive_LightsOn`）；
@@ -64,7 +61,7 @@ l02   set <单灯2_did> 2/1 = true
 
 ## 三、 场景模块化与跨规则复用标准架构
 
-极客版把已做好的原子场景（例如「地下室全开灯」、「客厅全关灯」、「天窗开 30% / 100% / 0%」、「局部工作区照明/餐桌预设」）封装为**通过主中枢网关 (`<PRIMARY_GATEWAY_DID>`) 虚拟事件触发的标准化模块**，并按三类模块分层：
+极客版把已做好的原子场景（例如「书房全开灯」、「客厅全关灯」、「电动窗开 30% / 100% / 0%」、「局部工作区照明/餐桌预设」）封装为**通过主中枢网关 (`<PRIMARY_GATEWAY_DID>`) 虚拟事件触发的标准化模块**，并按三类模块分层：
 
 1. **模块暴露入口**（被调用规则侧）：
    ```text
@@ -72,13 +69,13 @@ l02   set <单灯2_did> 2/1 = true
    ```
 2. **推荐拆分的模块粒度**：
    - **空间级全开/全关模块**（如 `LR_Arrive_LightsOn` / `LR_Leave_LightsOff`）：供中控屏独立控制，也可供离家总控/门锁反锁直接复用；
-   - **同空间子功能与预设模块**（如「餐桌+顶光预设」「水吧双灯带」「灶台双灯」「主卫全关（含复位 `$mbToiletOn`）」）：当同房间多个局部场景（如做饭 vs 写作业）共用某组灯具或特定色温亮度时，抽出原子模块避免两份规则参数漂移；
-   - **云端条件同步模块**（如 `$b2OutdoorCold`）：极客版无云端天气节点，通过 App 天气自动化触发网关虚拟事件更新全局变量，供本地日出/定时规则分档复用。
+   - **同空间子功能与预设模块**（如「餐桌+顶光预设」「吧台灯带」「灶台双灯」「主卫全关（含复位 `$mbBathOn`）」）：当同房间多个局部场景（如做饭 vs 写作业）共用某组灯具或特定色温亮度时，抽出原子模块避免两份规则参数漂移；
+   - **云端条件同步模块**（如 `$outdoorCold`）：极客版无云端天气节点，通过 App 天气自动化触发网关虚拟事件更新全局变量，供本地日出/定时规则分档复用。
 3. **上层规则调用模块**（调用方规则侧无需重复粘贴几十个设备节点）：
    ```text
    # 例：离家联动调用区域全关，或上层场景复用原子预设模块
    call1 do <PRIMARY_GATEWAY_DID> 4.a1 [{"piid":1,"value":"LR_Leave_LightsOff"}] -> call2
-   call2 do <PRIMARY_GATEWAY_DID> 4.a1 [{"piid":1,"value":"B2_Skylight_Close"}]
+   call2 do <PRIMARY_GATEWAY_DID> 4.a1 [{"piid":1,"value":"LR_Window_Close"}]
    ```
 4. **复用安全守则**：
    - 所有对外可调用模块的事件代号统一登记在 `data/00_自动化总账.md` 的「可复用场景模块注册表」；

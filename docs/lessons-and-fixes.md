@@ -150,3 +150,20 @@
 - **已落地的改进（全脱敏写入规则与 Skill）**：
   1. 更新 `AGENTS.md`：将 `data/spatial-zones.yaml` 纳入台账优先查阅与 `.gitignore` 隐私隔离清单；
   2. 升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `1.12`，同步修正 `references/home-lighting-and-safety.md` 与 `references/lessons-learned.md`：更正双色温驱动单路分流机理、补充杜亚 WF vs 日夜帘方案 A 枚举对照、新增 `$R.bri + signalOr` 分时调光防重复模板，以及 `mijia_put_graph_text` 刷新旧 URN 排障方案。
+
+## 21. [2027-01-02] 全链路红绿灯治理：`createGraph` 原子禁启用与返回布局、`setup` 契约统一及 Skill 渐进披露瘦身
+- **审计发现（红灯实测定位）**：
+  1. `src/core/tools/graph.ts` 的 `createGraph()` 先执行 `setGraph` 即立刻拍 `v1` 快照返回，未在底层补调 `changeGraphConfig(enable=false)`，导致小米网关侧 `setGraph` 自动启用规则产生竞态窗口，且迫使 `SKILL.md` 让模型每次新建后手工追加 `mijia_get_graphs` + `mijia_toggle_graph` + `mijia_check_layout`（白费 3~4 次 RPC 往返并产生 `v1/v2` 重复快照）；
+  2. `scripts/setup.mjs` 的 `callMcpTool` 使用 `contentText.indexOf("{")` 截取 `mijia_get_devices` 默认 Markdown 返回体导致 `JSON.parse` 崩溃，且导出的 `home-profile.yaml` 缺失 `light_groups:` / `cloud_bridge_speakers:` / `model`，与 `examples/home-profile.example.yaml` 及 `SKILL.md` 三方分裂；此外工作区已含 `.agents/skills/mijia-geek-studio` 时向全局目录重复复制散装 Skill，直接触发 `audit-skills.mjs --strict` 失败；
+  3. `scripts/audit-ledger.mjs` 在完全缺失 `## 二、` 核心规则章节的残缺 Markdown 上误报 `ok: true`（假绿灯）；`scripts/audit-skills.mjs` 仅扫描顶层 `SKILL.md` 链接，漏检 `references/*.md` 内部死路径、未索引孤儿文件与失效仓库路径；
+  4. `SKILL.md`（`15,961 B`）存在 `mijia_status(verify=true)` 与 `mijia_get_graph`（`baseHash`/`baseLayoutHash`）返回字段失配、`--turn-chrome` 重复指令、创建后冗余双校验，以及 `references/room-batch-lighting-template.md` 残留 7 间私宅房间硬编码。
+- **已落地的改进（16 项 Pytest 红→绿 + 275 项 TS 单测全绿）**：
+  1. `src/core/tools/graph.ts` + `src/mcp/tools/graph.ts`：`createGraph()` 在 `setGraph` 后、`captureRuleSnapshot` 前对 `enable=false` 新规则原子调用 `changeGraphConfig(enable=false)`，并直接透传 `arrangeNodes().report` 精简 `layout` 摘要与 `enable` 状态；
+  2. `scripts/setup.mjs` + `examples/*`：复用 `structuredContent` + `response_format: "json"`，统一 `home-profile.yaml` 与 6 节版 `automation-ledger.example.md` Schema，并在工作区已具备同名 Skill 时跳过全局散装复制；同时结合 Ponytail 审计删除零调用遗留文件 `scripts/browser-bridge.py`，将 `AGENTS.md` 统一至 `npm run export-ledger`；
+  3. `scripts/audit-ledger.mjs` + `scripts/audit-skills.mjs`：拦截缺失 `## 二、` 核心章节的假绿灯；递归扫描 `references/**/*.md` 相对链接、`references/index.md` 索引覆盖率与仓库文件路径引用；
+  4. 升级 `.agents/skills/mijia-geek-studio/SKILL.md` 至 `1.13`（由 `15,961 B` 压缩至 `9,782 B`，`-38.7%`）：对齐底层真实 Schema、移除冗余校验与手工补关动作、完成批量房间模板全脱敏及 `oh-my-sage` 残留清理；
+  5. **二次对抗式独立复审收口**：
+     - `scripts/setup.mjs`：Antigravity 挂载改为生成工作区隔离插件 `.agents/plugins/mijia-mcp/{plugin.json,mcp_config.json}`，彻底消除全局 `~/.gemini/antigravity/mcp_config.json` 错路与泄漏；补齐 `renderLedgerHtml` 的 `d.modelName` 回退（解决离线设备卡片全显「未知型号」）；
+     - `src/core/tools/graph.ts` + `src/mcp/tools/graph.ts`：`createGraph` 停用草稿一律幂等补调 `changeGraphConfig(enable=false)`（覆盖 `resumedExisting` 重试路径），同步修正 `mijia_validate_graph_capabilities` 与 `mijia_create_graph` 工具描述，消除 Schema 与 `SKILL.md` 冲突；
+     - `scripts/audit-ledger.mjs`：补齐「`## 二、` 存在但解析出 `0` 条规则」假绿灯拦截；
+     - `references/*.md` + `tests/test_mijia_geek_studio_skill.py`：清零 `xiaoai-voice-and-scene-mapping.md` 与 `room-batch-lighting-template.md` 残留私宅标识，收紧全目录脱敏测试与正向返回契约测试。

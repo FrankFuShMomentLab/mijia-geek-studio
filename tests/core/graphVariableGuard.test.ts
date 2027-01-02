@@ -118,6 +118,7 @@ test('指定规则 ID 的完整图已存在时校正规则配置且不重复创�
             if (method === 'getVarScopeList') return { scopes: [] };
             if (method === 'getGraph') return existing;
             if (method === 'setGraph') return undefined;
+            if (method === 'changeGraphConfig') return undefined;
             throw new Error(`意外的方法 ${method}`);
         },
     } as unknown as GatewayClient;
@@ -130,7 +131,7 @@ test('指定规则 ID 的完整图已存在时校正规则配置且不重复创�
 
     assert.equal(result.success, true);
     assert.equal(result.success ? result.data?.graphId : '', '1234567890123');
-    assert.deepEqual(calls, ['getGraphList', 'getVarScopeList', 'getGraph', 'setGraph']);
+    assert.deepEqual(calls, ['getGraphList', 'getVarScopeList', 'getGraph', 'setGraph', 'changeGraphConfig']);
 });
 
 test('固定规则 ID 遇到 setup 外壳时补齐变量并写入正式图', async () => {

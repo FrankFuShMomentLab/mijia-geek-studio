@@ -13,4 +13,4 @@
 
 升级到 0.11.5 后节点没有变化：2026-12 对一台中枢网关核对，极客版节点类型仍为 26 种；卡片名「状态与 / 状态或 / 状态非」只是 `logicAnd` / `logicOr` / `logicNot` 的简化显示名。
 
-当前 MCP 没有某个工具，不代表网关不支持这项能力；也不要猜测 API 名称或放宽 `mijia_call_api` 的只读白名单去试探。遇到这种缺口，如实告诉用户，由项目维护者按仓库里的 `docs/gateway-capability-discovery.md` 补齐。
+当前 MCP 没有某个工具，不代表网关不支持这项能力；也不要猜测 API 名称或放宽 `mijia_call_api` 的只读白名单去试探。遇到这种缺口，如实告诉用户，由项目维护者对照 `src/core/gateway/` 并在 `docs/lessons-and-fixes.md` 登记后补齐专用工具。

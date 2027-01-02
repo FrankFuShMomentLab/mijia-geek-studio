@@ -57,8 +57,9 @@ test('normalizeMultiInputPorts 自动为多线汇入的普通输入端口插入 
     assert.equal(issues.some((e) => e.type === 'multiple_incoming'), false);
 });
 
-test('createGraph 默认以停用态 (enable=false) 写入网关', async () => {
+test('createGraph 默认以停用态 (enable=false) 写入网关并补调 changeGraphConfig', async () => {
     let savedCfgEnable: boolean | undefined;
+    let toggledEnable: boolean | undefined;
     const gateway = {
         async callApi(method: string, params: Record<string, unknown>): Promise<unknown> {
             if (method === 'getGraphList') return [];
@@ -66,6 +67,10 @@ test('createGraph 默认以停用态 (enable=false) 写入网关', async () => {
             if (method === 'getVarList') return {};
             if (method === 'setGraph') {
                 savedCfgEnable = (params.cfg as { enable?: boolean })?.enable;
+                return undefined;
+            }
+            if (method === 'changeGraphConfig') {
+                toggledEnable = params.enable as boolean;
                 return undefined;
             }
             throw new Error(`unexpected ${method}`);
@@ -78,6 +83,8 @@ test('createGraph 默认以停用态 (enable=false) 写入网关', async () => {
     });
     assert.equal(res.success, true, JSON.stringify(res));
     assert.equal(savedCfgEnable, false);
+    assert.equal(toggledEnable, false);
+    assert.ok(res.data?.layout);
 });
 
 test('MIoT Spec 磁盘缓存与 spec-overrides.json 覆写生效', async () => {
